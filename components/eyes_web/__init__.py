@@ -3,6 +3,7 @@ import esphome.config_validation as cv
 from esphome.components import web_server_base
 from esphome.components.web_server_base import CONF_WEB_SERVER_BASE_ID
 from esphome.const import CONF_ID
+import urllib.request
 
 DEPENDENCIES = ["network"]
 AUTO_LOAD = ["web_server_base"]
@@ -17,20 +18,23 @@ CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(EyesWeb),
     cv.GenerateID(CONF_WEB_SERVER_BASE_ID): cv.use_id(web_server_base.WebServerBase),
     cv.Optional(CONF_PATH, default="/eyes"): cv.string,
-    cv.Required(CONF_HTML): cv.file_,
+    cv.Required(CONF_HTML): cv.string,   # local path or https:// raw URL
 }).extend(cv.COMPONENT_SCHEMA)
+
+def _load_html(source: str) -> str:
+    if source.startswith("http://") or source.startswith("https://"):
+        with urllib.request.urlopen(source, timeout=20) as resp:
+            return resp.read().decode("utf-8")
+    with open(source, "r", encoding="utf-8") as f:
+        return f.read()
 
 async def to_code(config):
     base = await cg.get_variable(config[CONF_WEB_SERVER_BASE_ID])
     path = config[CONF_PATH]
-    html_path = config[CONF_HTML]
+    raw = _load_html(config[CONF_HTML])
 
-    with open(html_path, "r", encoding="utf-8") as f:
-        raw = f.read()
-
-    # Escape for a C string: backslash and quote only. Newlines stay as real newlines
-    # so the generated C string contains actual line breaks (or use \n which the compiler interprets).
-    # ESPHome codegen quotes the argument, so we only need to escape " and \.
+    # Escape only backslash and quote so the C string is valid.
+    # Newlines are left as real newlines; ESPHome codegen quotes the argument.
     escaped = raw.replace("\\", "\\\\").replace('"', '\\"')
 
     var = cg.new_Pvariable(config[CONF_ID], base, path, escaped)

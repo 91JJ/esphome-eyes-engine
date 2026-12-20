@@ -1,10 +1,10 @@
 # ESPHome Eyes Engine – Quick Start
-# Works on ESPHome 2026.1.0 through 2026.4.2+ (no external-component breaking changes that affect this config).
+# Works on ESPHome 2026.1.0 through 2026.4.2+.
 #
-# Copy this file, update the secrets, then flash.
+# The component creates the Eye Style / Color / Motion / Count selects itself,
+# so this YAML stays short. They appear in the web portal and Home Assistant.
 #
 # Default hardware: AZ-Delivery ESP32 DevKit V4 + 240×240 GC9A01A
-# Change board / pins if your hardware differs.
 
 substitutions:
   device_name: eyes
@@ -33,11 +33,9 @@ ota:
 logger:
   level: INFO
 
-# ----- External components -----
 external_components:
   - source: github://91JJ/esphome-eyes-engine@main
     components: [eyes_engine]
-  # Custom web server for the /eyes page
   - source: github://sylphrena0/esphome-custom-web-server@8ed5732cfe46aecbaee490e3a7dbac97545b18d2
     components: [custom_web_server]
 
@@ -47,7 +45,7 @@ web_server:
 
 custom_web_server:
   - path: /eyes
-    html: eyes.html          # place web/eyes.html next to this YAML
+    html: eyes.html
 
 spi:
   - id: eye_spi
@@ -70,7 +68,6 @@ display:
       width: 240
       height: 240
 
-# ----- Eyes Engine -----
 eyes_engine:
   id: eyes
   display_id: eye_display
@@ -79,73 +76,3 @@ eyes_engine:
   motion: wander
   eye_count: 1
   update_interval: 25ms
-
-# ----- Web portal selects -----
-select:
-  - platform: template
-    name: "Eye Style"
-    id: eye_style_select
-    optimistic: true
-    initial_option: defaultEye
-    options:
-      - defaultEye
-      - animeEye
-      - catEye
-      - doeEye
-      - doomEye
-      - dragonEye
-      - robotEye
-      - scannerEye
-      - flamingEye
-      - skullEye
-      - terminatorEye
-      - minionEye
-      - cyberEye
-      - pumpkinEye
-      - spiralEye
-      - heartEye
-      - angryEye
-      - happyEye
-      - loveEye
-      - sadEye
-      - sleepyEye
-      - winkEye
-      - rainbowEye
-      - homerEye
-      - kennyEye
-      - vaderEye
-      - shrekEye
-      - wallEEye
-    set_action:
-      - lambda: |-
-          id(eyes).set_style_by_name(x);
-
-  - platform: template
-    name: "Eye Color"
-    id: eye_color
-    optimistic: true
-    initial_option: brown
-    options: [brown, blue, green, hazel, red, yellow, purple, cyan, white, black, orange]
-    set_action:
-      - lambda: |-
-          id(eyes).set_color_by_name(x);
-
-  - platform: template
-    name: "Eye Motion"
-    id: eye_motion
-    optimistic: true
-    initial_option: wander
-    options: [wander, static, blink_only, look_left, look_right, look_up, look_down, crazy, slow_drift, orbit, pulse]
-    set_action:
-      - lambda: |-
-          id(eyes).set_motion_by_name(x);
-
-  - platform: template
-    name: "Eye Count"
-    id: eye_count
-    optimistic: true
-    initial_option: single
-    options: [single, dual]
-    set_action:
-      - lambda: |-
-          id(eyes).set_eye_count(x == "dual" ? 2 : 1);

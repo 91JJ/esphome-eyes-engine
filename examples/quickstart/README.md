@@ -1,6 +1,6 @@
 # Quick Start
 
-Single copy-paste YAML that works on ESPHome 2026.1.0 through 2026.4.2+ (no external-component changes that affect this configuration).
+Single compact YAML. The Eyes Engine component creates the four selects (Style, Color, Motion, Count) itself, so they appear in the web portal and Home Assistant without any `select:` block in the YAML.
 
 ## File
 
@@ -21,6 +21,6 @@ Single copy-paste YAML that works on ESPHome 2026.1.0 through 2026.4.2+ (no exte
 
 ## ⚠️ Electronics
 
-Power the display from 3V3, common ground, double-check wiring. See the other example READMEs for full warnings.
+Power the display from 3V3, common ground, double-check wiring.
 
 After flashing open `http://<device-ip>/eyes` for the visual selector, or use the normal ESPHome web portal selects.

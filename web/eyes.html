@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eyes Engine</title>
+  <style>
+    body { font-family: sans-serif; background: #111; color: #eee; margin: 1rem; }
+    h1 { font-size: 1.4rem; }
+    select, button { margin: 0.4rem 0; padding: 0.4rem; width: 100%; max-width: 280px; }
+    .note { color: #aaa; font-size: 0.85rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>ESPHome Eyes Engine</h1>
+  <p>Optional visual selector. Requires the device to be reachable and the selects created by the component.</p>
+
+  <label>Style<br>
+    <select id="style" onchange="setStyle(this.value)">
+      <option>defaultEye</option>
+      <option>animeEye</option>
+      <option>catEye</option>
+      <option>robotEye</option>
+      <option>flamingEye</option>
+      <option>homerEye</option>
+      <option>vaderEye</option>
+    </select>
+  </label><br>
+
+  <label>Colour<br>
+    <select id="color" onchange="setColor(this.value)">
+      <option>brown</option><option>blue</option><option>green</option><option>hazel</option>
+      <option>red</option><option>yellow</option><option>purple</option><option>cyan</option>
+      <option>white</option><option>black</option><option>orange</option>
+    </select>
+  </label><br>
+
+  <label>Motion<br>
+    <select id="motion" onchange="setMotion(this.value)">
+      <option>wander</option><option>static</option><option>blink_only</option>
+      <option>look_left</option><option>look_right</option><option>look_up</option><option>look_down</option>
+      <option>crazy</option><option>slow_drift</option><option>orbit</option><option>pulse</option>
+    </select>
+  </label><br>
+
+  <label>Count<br>
+    <select id="count" onchange="setCount(this.value)">
+      <option value="1">single</option>
+      <option value="2">dual</option>
+    </select>
+  </label>
+
+  <p class="note">
+    This page is optional. Serve it via custom_web_server.<br>
+    ⚠️ Electronics warnings apply — see the example READMEs.
+  </p>
+
+  <script>
+    function post(entity, value) {
+      fetch('/select/' + entity + '/set?option=' + encodeURIComponent(value), { method: 'POST' })
+        .catch(() => console.log('API call failed'));
+    }
+    function setStyle(v)  { post('eye_style', v); }
+    function setColor(v)  { post('eye_color', v); }
+    function setMotion(v) { post('eye_motion', v); }
+    function setCount(v)  { post('eye_count', v === '2' ? 'dual' : 'single'); }
+  </script>
+</body>
+</html>

@@ -23,10 +23,9 @@ These are simple illustrative previews (SVG). The real eyes are drawn procedural
 ## Quick start
 
 1. Copy the example YAML below (or use the [builder](generator/index.html)).
-2. Place `web/eyes.html` next to your YAML if you want the `/eyes` page.
-3. Set your Wi-Fi secrets.
-4. Flash.
-5. Open the normal ESPHome web portal or `http://<ip>/eyes`.
+2. Set your Wi-Fi secrets.
+3. Flash.
+4. Open the normal ESPHome web portal or `http://<ip>/eyes`.
 
 ### Short YAML example (lightweight)
 
@@ -66,7 +65,7 @@ display:
 eyes_engine:
   id: eyes
   display_id: eye_display
-  style: defaultEye          # starting style only
+  style: defaultEye
   color: brown
   motion: wander
   eye_count: 1
@@ -77,7 +76,7 @@ The `lambda` and `update_interval` on the display are required. Without them the
 
 ### Full option (custom /eyes page)
 
-Change the components line and add the eyes_web block:
+Add `eyes_web` to the components list and the block:
 
 ```yaml
 external_components:
@@ -85,9 +84,9 @@ external_components:
     components: [eyes_engine, eyes_web]
 
 eyes_web:
-  path: /eyes
-  html: eyes.html          # place web/eyes.html next to this YAML
 ```
+
+That is all. The page is fetched from GitHub at build time and embedded. No local file needed.
 
 ### Private repository
 
@@ -111,7 +110,7 @@ Default hardware is the AZ-Delivery ESP32 DevKit V4 + GC9A01A.
 
 | Option | What you get |
 |--------|--------------|
-| **Full** | Custom `/eyes` page via `eyes_web` (`components: [eyes_engine, eyes_web]`) |
+| **Full** | Custom `/eyes` page via `eyes_web` (`components: [eyes_engine, eyes_web]` + `eyes_web:`) |
 | **Lightweight** (default) | Normal ESPHome portal with the selects (`components: [eyes_engine]`) |
 | **None** | No web UI (Home Assistant still works) |
 

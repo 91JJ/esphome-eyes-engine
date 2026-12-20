@@ -6,10 +6,9 @@
 namespace esphome {
 namespace eyes_web {
 
-// Minimal component – does not use ESPAsyncWebServer (removed in newer ESPHome / IDF).
-// The standard web_server portal still works. Custom /eyes page will be added later
-// via web_server_base when the API is stable.
-class EyesWeb : public Component {
+// On ESP32, web_server_base pulls in web_server_idf which defines AsyncWebHandler.
+// Do not include ESPAsyncWebServer.h – it is not available on the IDF path.
+class EyesWeb : public Component, public web_server_idf::AsyncWebHandler {
  public:
   EyesWeb(web_server_base::WebServerBase *base, const char *path, const char *html)
       : base_(base), path_(path), html_(html) {}
@@ -17,6 +16,9 @@ class EyesWeb : public Component {
   void setup() override;
   void dump_config() override;
   float get_setup_priority() const override;
+
+  bool canHandle(web_server_idf::AsyncWebServerRequest *request) const override;
+  void handleRequest(web_server_idf::AsyncWebServerRequest *request) override;
 
  protected:
   web_server_base::WebServerBase *base_;

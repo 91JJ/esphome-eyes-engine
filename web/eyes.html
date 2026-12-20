@@ -5,81 +5,189 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Eyes Engine</title>
   <style>
-    body { font-family: sans-serif; background: #111; color: #eee; margin: 1rem; }
-    h1 { font-size: 1.4rem; }
-    select, button { margin: 0.4rem 0; padding: 0.4rem; width: 100%; max-width: 280px; }
-    .note { color: #aaa; font-size: 0.85rem; margin-top: 1rem; }
+    body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 16px; }
+    h1 { text-align: center; margin: 8px 0 4px; }
+    .nav { text-align: center; margin: 8px; }
+    .nav a { color: #4af; text-decoration: none; margin: 0 10px; }
+    #status { text-align: center; margin: 8px; color: #8f8; min-height: 1.2em; }
+    .filters { text-align: center; margin: 8px 0; }
+    button, select { margin: 3px; padding: 7px 11px; background: #333; color: #eee; border: none; border-radius: 6px; cursor: pointer; }
+    button:hover, select:hover { background: #444; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; max-width: 1100px; margin: 16px auto; }
+    .card { background: #1a1a1a; border-radius: 12px; padding: 10px; text-align: center; cursor: pointer; border: 2px solid #333; }
+    .card:hover, .card.active { border-color: #4af; background: #222; }
+    .preview { width: 100px; height: 100px; margin: 0 auto 6px; border-radius: 50%; position: relative; background: #0a0a0c; overflow: hidden; }
+    .sclera { position: absolute; inset: 6px; border-radius: 50%; background: #f5f2ec; }
+    .iris { position: absolute; border-radius: 50%; }
+    .pupil { position: absolute; border-radius: 50%; background: #08080a; }
+    .highlight { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
+    .label { font-size: 12px; }
   </style>
 </head>
 <body>
-  <h1>ESPHome Eyes Engine</h1>
-  <p>Requires the template selects in your YAML (Eye Type / Color / Motion / Count).</p>
-
-  <label>Style<br>
-    <select id="style" onchange="setStyle(this.value)">
-      <option>defaultEye</option>
-      <option>animeEye</option>
-      <option>catEye</option>
-      <option>robotEye</option>
-      <option>scannerEye</option>
-      <option>flamingEye</option>
-      <option>skullEye</option>
-      <option>terminatorEye</option>
-      <option>minionEye</option>
-      <option>cyberEye</option>
-      <option>pumpkinEye</option>
-      <option>spiralEye</option>
-      <option>heartEye</option>
-      <option>angryEye</option>
-      <option>happyEye</option>
-      <option>loveEye</option>
-      <option>sadEye</option>
-      <option>sleepyEye</option>
-      <option>winkEye</option>
-      <option>homerEye</option>
-      <option>kennyEye</option>
-      <option>vaderEye</option>
-      <option>shrekEye</option>
-      <option>wallEEye</option>
-    </select>
-  </label><br>
-
-  <label>Colour<br>
-    <select id="color" onchange="setColor(this.value)">
+  <h1>Eyes Engine</h1>
+  <div class="nav"><a href="/">← ESPHome</a></div>
+  <div id="status">Connecting...</div>
+  <div class="filters">
+    Color: <select id="colorSel" onchange="setColor(this.value)">
       <option>brown</option><option>blue</option><option>green</option><option>hazel</option>
       <option>red</option><option>yellow</option><option>purple</option><option>cyan</option>
       <option>white</option><option>black</option><option>orange</option>
     </select>
-  </label><br>
-
-  <label>Motion<br>
-    <select id="motion" onchange="setMotion(this.value)">
+    Motion: <select id="motionSel" onchange="setMotion(this.value)">
       <option>wander</option><option>static</option><option>blink_only</option>
       <option>look_left</option><option>look_right</option><option>look_up</option><option>look_down</option>
       <option>crazy</option><option>slow_drift</option><option>orbit</option><option>pulse</option>
     </select>
-  </label><br>
-
-  <label>Count<br>
-    <select id="count" onchange="setCount(this.value)">
-      <option value="1">1</option>
-      <option value="2">2</option>
+    Count: <select id="countSel" onchange="setCount(this.value)">
+      <option value="1">1</option><option value="2">2</option>
     </select>
-  </label>
+  </div>
+  <div class="grid" id="grid"></div>
 
-  <p class="note">
-    ⚠️ Electronics warnings apply — see the example READMEs.
-  </p>
+<script>
+const styles = [
+  {id:"defaultEye", name:"Default", iris:"#966428"},
+  {id:"animeEye", name:"Anime", iris:"#50a0dc"},
+  {id:"catEye", name:"Cat", iris:"#c88c3c", slit:true},
+  {id:"doeEye", name:"Doe", iris:"#b47850"},
+  {id:"doomEye", name:"Doom", iris:"#b41414"},
+  {id:"doomSpiral", name:"Doom Spiral", iris:"#a028b4"},
+  {id:"dragonEye", name:"Dragon", iris:"#28b43c", slit:true},
+  {id:"goatEye", name:"Goat", iris:"#c8b43c"},
+  {id:"snakeEye", name:"Snake", iris:"#28a028", slit:true},
+  {id:"robotEye", name:"Robot", iris:"#00c8ff", robot:true},
+  {id:"scannerEye", name:"Scanner", iris:"#00b4ff", robot:true},
+  {id:"flamingEye", name:"Flaming", iris:"#dc5014", noSclera:true},
+  {id:"skullEye", name:"Skull", iris:"#c8c8c8", sclera:"#1e1e1e"},
+  {id:"terminatorEye", name:"Terminator", iris:"#c81414"},
+  {id:"minionEye", name:"Minion", iris:"#2828c8"},
+  {id:"cyberEye", name:"Cyber", iris:"#00b4ff", noSclera:true},
+  {id:"pumpkinEye", name:"Pumpkin", iris:"#dc6414"},
+  {id:"spiralEye", name:"Spiral", iris:"#a028b4"},
+  {id:"heartEye", name:"Heart", iris:"#dc2850", noSclera:true},
+  {id:"noScleraEye", name:"No Sclera", iris:"#141414", noSclera:true},
+  {id:"flatEye", name:"Flat", iris:"#00b4a0", noSclera:true},
+  {id:"glossyEye", name:"Glossy", iris:"#2878c8"},
+  {id:"frogEye", name:"Frog", iris:"#3cc850"},
+  {id:"owlEye", name:"Owl", iris:"#b48c3c"},
+  {id:"hypnoEye", name:"Hypno", iris:"#a028b4"},
+  {id:"pulseEye", name:"Pulse", iris:"#b43cc8"},
+  {id:"angryEye", name:"Angry", iris:"#c82828"},
+  {id:"annoyedEye", name:"Annoyed", iris:"#c06040"},
+  {id:"happyEye", name:"Happy", iris:"#50c864"},
+  {id:"loveEye", name:"Love", iris:"#dc2850"},
+  {id:"sadEye", name:"Sad", iris:"#5064b4"},
+  {id:"sleepyEye", name:"Sleepy", iris:"#78788c"},
+  {id:"winkEye", name:"Wink", iris:"#966428"},
+  {id:"aweEye", name:"Awe", iris:"#3c8cdc"},
+  {id:"dazedEye", name:"Dazed", iris:"#a090c0"},
+  {id:"furiousEye", name:"Furious", iris:"#c82828"},
+  {id:"gleeEye", name:"Glee", iris:"#50c864"},
+  {id:"scaredEye", name:"Scared", iris:"#6080c0"},
+  {id:"squintEye", name:"Squint", iris:"#78788c"},
+  {id:"starstruckEye", name:"Starstruck", iris:"#ffd040"},
+  {id:"surprisedEye", name:"Surprised", iris:"#3c8cdc"},
+  {id:"suspiciousEye", name:"Suspicious", iris:"#806040"},
+  {id:"worriedEye", name:"Worried", iris:"#5064b4"},
+  {id:"homerEye", name:"Homer", iris:"#141414", sclera:"#ffdc64"},
+  {id:"kennyEye", name:"Kenny", iris:"#1e1e1e", noSclera:true},
+  {id:"vaderEye", name:"Vader", iris:"#b41414", noSclera:true},
+  {id:"shrekEye", name:"Shrek", iris:"#50a03c"},
+  {id:"wallEEye", name:"Wall-E", iris:"#508cc8", noSclera:true},
+  {id:"grinchEye", name:"Grinch", iris:"#28b428"},
+  {id:"lanternEye", name:"Lantern", iris:"#00ff50", noSclera:true},
+  {id:"fishEye", name:"Fish", iris:"#5090c0"},
+  {id:"fuzzEye", name:"Fuzz", iris:"#c0a070"},
+  {id:"naugaEye", name:"Nauga", iris:"#806040"},
+  {id:"newtEye", name:"Newt", iris:"#40a060"},
+  {id:"reflectEye", name:"Reflect", iris:"#c0c0c0"},
+  {id:"spikeEye", name:"Spike", iris:"#c04040"},
+  {id:"toonEye", name:"Toon", iris:"#60a0e0"},
+  {id:"bigBlue", name:"Big Blue", iris:"#2060c0"},
+  {id:"m4Hazel", name:"M4 Hazel", iris:"#a07840"},
+  {id:"rainbowEye", name:"Rainbow", iris:"#ff40c0"},
+];
 
-  <script>
-    function post(entity, value) {
-      fetch('/select/' + entity + '/set?option=' + encodeURIComponent(value), { method: 'POST' })
-        .catch(() => console.log('API call failed'));
-    }
-    function setStyle(v)  { post('eye_type', v); }
-    function setColor(v)  { post('eye_color', v); }
-    function setMotion(v) { post('eye_motion', v); }
-    function setCount(v)  { post('eye_count', v); }
-  </script>
+function makePreview(s) {
+  const p = document.createElement("div");
+  p.className = "preview";
+  if (!s.noSclera && !s.robot) {
+    const scl = document.createElement("div");
+    scl.className = "sclera";
+    if (s.sclera) scl.style.background = s.sclera;
+    p.appendChild(scl);
+  }
+  const size = 48;
+  const iris = document.createElement("div");
+  iris.className = "iris";
+  iris.style.width = iris.style.height = size + "%";
+  iris.style.left = iris.style.top = (50 - size/2) + "%";
+  iris.style.background = s.iris;
+  p.appendChild(iris);
+  if (!s.robot) {
+    const pup = document.createElement("div");
+    pup.className = "pupil";
+    if (s.slit) { pup.style.width = "10%"; pup.style.height = "55%"; pup.style.left = "45%"; pup.style.top = "22%"; pup.style.borderRadius = "2px"; }
+    else { pup.style.width = pup.style.height = "32%"; pup.style.left = pup.style.top = "34%"; }
+    iris.appendChild(pup);
+    const hl = document.createElement("div");
+    hl.className = "highlight";
+    hl.style.left = "28%"; hl.style.top = "28%";
+    iris.appendChild(hl);
+  }
+  if (s.robot) {
+    const box = document.createElement("div");
+    box.style.position = "absolute"; box.style.width = "70%"; box.style.height = "48%";
+    box.style.left = "15%"; box.style.top = "26%"; box.style.background = s.iris; box.style.borderRadius = "6px";
+    p.appendChild(box);
+  }
+  return p;
+}
+
+const grid = document.getElementById("grid");
+function renderGrid() {
+  grid.innerHTML = "";
+  styles.forEach(s => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.id = s.id;
+    card.appendChild(makePreview(s));
+    const lab = document.createElement("div");
+    lab.className = "label";
+    lab.textContent = s.name;
+    card.appendChild(lab);
+    card.onclick = () => setStyle(s.id);
+    grid.appendChild(card);
+  });
+}
+renderGrid();
+
+async function post(entity, value) {
+  try {
+    const r = await fetch("/select/" + entity + "/set?option=" + encodeURIComponent(value), { method: "POST" });
+    document.getElementById("status").textContent = r.ok ? "Set: " + value : "HTTP " + r.status;
+  } catch (e) {
+    document.getElementById("status").textContent = "Network error";
+  }
+}
+function setStyle(id) {
+  document.querySelectorAll(".card").forEach(c => c.classList.remove("active"));
+  document.querySelector('[data-id="' + id + '"]')?.classList.add("active");
+  post("eye_type", id);
+}
+function setColor(v) { post("eye_color", v); }
+function setMotion(v) { post("eye_motion", v); }
+function setCount(v) { post("eye_count", v); }
+
+fetch("/select/eye_type")
+  .then(r => r.json())
+  .then(d => {
+    const cur = d.value || d.option;
+    if (cur) document.querySelector('[data-id="' + cur + '"]')?.classList.add("active");
+    document.getElementById("status").textContent = "Connected";
+  })
+  .catch(() => document.getElementById("status").textContent = "Cannot reach device");
+</script>
 </body>
 </html>

@@ -1,0 +1,12 @@
+# ESPHome build artefacts
+.esphome/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*~
+
+# Private notes (not part of the public repo)
+J_Notes_*.md
+**/J_Notes_*.md

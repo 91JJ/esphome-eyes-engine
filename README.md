@@ -59,6 +59,9 @@ display:
     dimensions:
       width: 240
       height: 240
+    update_interval: 25ms
+    lambda: |-
+      id(eyes).draw(it);
 
 eyes_engine:
   id: eyes
@@ -69,6 +72,8 @@ eyes_engine:
   eye_count: 1
   update_interval: 25ms
 ```
+
+The `lambda` and `update_interval` on the display are required. Without them the panel stays on the RGB test card.
 
 ### Full option (custom /eyes page)
 

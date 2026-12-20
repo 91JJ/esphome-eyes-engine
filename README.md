@@ -25,7 +25,7 @@ More styles (anime, flaming, skull, terminator, minion, pumpkin, heart, etc.) ar
 ## Quick start
 
 1. Copy the example YAML below (or use the [builder](generator/index.html)).
-2. Place `web/eyes.html` next to your YAML if you want the `/eyes` page.
+2. For the custom `/eyes` page, add the `eyes_web` component (see Web options below).
 3. Set your Wi-Fi secrets.
 4. Flash.
 5. Open the normal ESPHome web portal or `http://<ip>/eyes`.
@@ -81,11 +81,25 @@ Choose one:
 
 | Option | What you get | YAML |
 |--------|--------------|------|
-| **Full** | Custom `/eyes` visual page (project’s own `eyes_web` component) | See commented block in `examples/quickstart/eyes.yaml` |
+| **Full** | Custom `/eyes` visual page (project’s own `eyes_web` component) | See below |
 | **Lightweight** (default) | Normal ESPHome web portal with the Style / Color / Motion / Count selects | `web_server:` only |
 | **None** | No web UI at all | Omit `web_server` |
 
 The component always creates the selects, so even with **None** you can still control the eyes from Home Assistant.
+
+### Full option (custom `/eyes` page)
+
+Add `eyes_web` to the components list and the block:
+
+```yaml
+external_components:
+  - source: github://91JJ/esphome-eyes-engine@main
+    components: [eyes_engine, eyes_web]
+
+eyes_web:
+```
+
+That is all. The page is fetched from GitHub at build time and embedded. No local file needed.
 
 ## YAML builder
 

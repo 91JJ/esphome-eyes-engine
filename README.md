@@ -36,16 +36,10 @@ More styles (anime, flaming, skull, terminator, minion, pumpkin, heart, etc.) ar
 external_components:
   - source: github://91JJ/esphome-eyes-engine@main
     components: [eyes_engine]
-  - source: github://sylphrena0/esphome-custom-web-server@8ed5732cfe46aecbaee490e3a7dbac97545b18d2
-    components: [custom_web_server]
 
 web_server:
   port: 80
   version: 3
-
-custom_web_server:
-  - path: /eyes
-    html: eyes.html
 
 spi:
   - id: eye_spi

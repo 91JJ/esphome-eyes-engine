@@ -14,11 +14,11 @@ The component draws everything. Your YAML only sets the hardware and a starting 
 
 ## Visual examples
 
-These are illustrative previews. The real eyes are drawn procedurally in C++ on the device (circles, slits, rings, highlights). The look is close but not a pixel-perfect screenshot.
+These are simple illustrative previews (SVG). The real eyes are drawn procedurally in C++ on the device. The look is close in style but not a pixel-perfect screenshot.
 
 | Default | Cat | Robot |
 |---------|-----|-------|
-| ![default](docs/images/default-eye.jpg) | ![cat](docs/images/cat-eye.jpg) | ![robot](docs/images/robot-eye.jpg) |
+| ![default](docs/images/default-eye.svg) | ![cat](docs/images/cat-eye.svg) | ![robot](docs/images/robot-eye.svg) |
 
 More styles (anime, flaming, skull, terminator, minion, pumpkin, heart, etc.) are included in the component.
 

@@ -1,14 +1,8 @@
-# Per-eye style code
+# Eye styles
 
-This folder holds (or will hold) the individual eye drawing implementations.
+This folder holds the master list of all 60 styles collected from every project folder, original YAML and the zip.
 
-The GitHub Pages generator and future selective builds can include only the styles a user chooses by compiling the corresponding files from here.
+The drawing for each style lives in `../eyes_engine.cpp` (procedural for smoothness).
+Individual style files can be split out later if selective builds are needed.
 
-Current full drawing logic still lives in `../eyes_engine.cpp` for simplicity.
-As styles are split out they will move into files such as:
-
-- `homer.cpp` / `homer.h`
-- `vader.cpp` / `vader.h`
-- etc.
-
-`style_list.h` is the single source of truth for the list of available style names.
+No bitmap assets are stored here – everything is drawn in C++ for fluent animation, blinks and lid movement.

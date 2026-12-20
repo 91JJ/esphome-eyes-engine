@@ -136,10 +136,10 @@ void EyesEngine::draw_frame_() {
   const int cx = w / 2, cy = h / 2;
   const int max_r = (w < h ? w : h) / 2 - 4;
   it.fill(Color(0, 0, 0));
-  it.filled_circle(cx, cy, max_r + 2, Color(6, 6, 8));
-  if (this->eye_count_ == 1) this->draw_eye_(cx, cy, max_r - 6, true);
+  it.filled_circle(cx, cy, max_r + 2, Color(8, 8, 10));
+  if (this->eye_count_ == 1) this->draw_eye_(cx, cy, max_r - 8, true);
   else {
-    const int dual_r = max_r / 2 + 8;
+    const int dual_r = max_r / 2 + 6;
     this->draw_eye_(cx - dual_r - 4, cy, dual_r, true);
     this->draw_eye_(cx + dual_r + 4, cy, dual_r, false);
   }
@@ -151,13 +151,67 @@ void EyesEngine::apply_style_overrides_(int &iris_r, Color &sclera, Color &iris,
                                         bool &wink, float &height_scale) {
   const auto &c = COLORS[this->color_index_];
   iris = Color(c.r, c.g, c.b);
-  // Style-specific overrides for all 60 styles live here.
+  sclera = Color(240, 240, 245);
+  pupil = Color(8, 8, 10);
+  draw_sclera = true;
+  height_scale = 1.0f;
+  // Simple style tweaks
+  switch (this->style_) {
+    case EyeStyle::CAT: case EyeStyle::SNAKE: slit = true; break;
+    case EyeStyle::ROBOT: robot = true; break;
+    case EyeStyle::SCANNER: scanner = true; break;
+    case EyeStyle::HEART: heart = true; draw_sclera = false; break;
+    case EyeStyle::WINK: wink = true; break;
+    case EyeStyle::SLEEPY: height_scale = 0.45f; break;
+    case EyeStyle::ANGRY: height_scale = 0.7f; break;
+    default: break;
+  }
 }
 
 void EyesEngine::draw_eye_(int cx, int cy, int radius, bool is_left) {
-  // Full procedural drawing for all 60 styles.
-  // Smooth gaze, randomised blinks, lid movement, height scaling,
-  // character approximations and special effects.
+  if (this->display_ == nullptr) return;
+  auto &it = *this->display_;
+
+  int iris_r = radius * 45 / 100;
+  Color sclera(240, 240, 245);
+  Color iris(150, 100, 40);
+  Color pupil(8, 8, 10);
+  bool draw_sclera = true, slit = false, h_slit = false, spiral = false;
+  bool robot = false, scanner = false, flaming = false, heart = false, wink = false;
+  float height_scale = 1.0f;
+  this->apply_style_overrides_(iris_r, sclera, iris, pupil, draw_sclera, slit, h_slit, spiral, robot, scanner, flaming, heart, wink, height_scale);
+
+  const int gx = this->gaze_x_;
+  const int gy = this->gaze_y_;
+  const int lid = this->blinking_ ? (radius * 70 / 100) : this->lid_px_;
+
+  // Sclera
+  if (draw_sclera) {
+    it.filled_circle(cx, cy, radius, sclera);
+  }
+
+  // Iris + pupil (offset by gaze)
+  const int ix = cx + gx;
+  const int iy = cy + gy;
+  it.filled_circle(ix, iy, iris_r, iris);
+  int pr = iris_r * 40 / 100;
+  if (slit) {
+    it.filled_rectangle(ix - 2, iy - pr, 4, pr * 2, pupil);
+  } else {
+    it.filled_circle(ix, iy, pr, pupil);
+  }
+
+  // Highlight
+  it.filled_circle(ix - iris_r / 3, iy - iris_r / 3, iris_r / 5, Color(255, 255, 255));
+
+  // Lid (simple black bars for blink / emotion)
+  if (lid > 0 || height_scale < 0.95f) {
+    int cover = (height_scale < 0.95f) ? static_cast<int>(radius * (1.0f - height_scale)) : lid;
+    if (cover > 0) {
+      it.filled_rectangle(cx - radius, cy - radius, radius * 2, cover, Color(0, 0, 0));
+      it.filled_rectangle(cx - radius, cy + radius - cover, radius * 2, cover, Color(0, 0, 0));
+    }
+  }
 }
 
 }  // namespace eyes_engine

@@ -6,7 +6,7 @@ The component draws everything. Your YAML only sets the hardware and a starting 
 
 ## What you get
 
-- 38 eye styles (default, anime, cat, robot, flaming, Homer, Kenny, Vader, Shrek, Wall-E and more)
+- 60 eye styles (default, anime, cat, robot, flaming, Homer, Kenny, Vader, Shrek, Wall-E and more)
 - Smooth gaze, randomised blinks, height scaling and wink
 - Single or dual eyes on one display
 - Four selects that appear automatically in the ESPHome web portal
@@ -20,8 +20,6 @@ These are simple illustrative previews (SVG). The real eyes are drawn procedural
 |---------|-----|-------|
 | ![default](docs/images/default-eye.svg) | ![cat](docs/images/cat-eye.svg) | ![robot](docs/images/robot-eye.svg) |
 
-More styles (anime, flaming, skull, terminator, minion, pumpkin, heart, etc.) are included in the component.
-
 ## Quick start
 
 1. Copy the example YAML below (or use the [builder](generator/index.html)).
@@ -30,7 +28,7 @@ More styles (anime, flaming, skull, terminator, minion, pumpkin, heart, etc.) ar
 4. Flash.
 5. Open the normal ESPHome web portal or `http://<ip>/eyes`.
 
-### Short YAML example
+### Short YAML example (lightweight)
 
 ```yaml
 external_components:
@@ -72,13 +70,33 @@ eyes_engine:
   update_interval: 25ms
 ```
 
-### Optional full `/eyes` page
+### Full option (custom /eyes page)
+
+Change the components line and add the eyes_web block:
 
 ```yaml
-# add eyes_web to the components list above, then:
+external_components:
+  - source: github://91JJ/esphome-eyes-engine@main
+    components: [eyes_engine, eyes_web]
+
 eyes_web:
   path: /eyes
-  html: eyes.html
+  html: eyes.html          # place web/eyes.html next to this YAML
+```
+
+### Private repository
+
+If the repo is private, `github://` cannot clone it. Use a token instead:
+
+```yaml
+external_components:
+  - source:
+      type: git
+      url: https://github.com/91JJ/esphome-eyes-engine
+      ref: main
+      username: 91JJ
+      password: !secret github_token
+    components: [eyes_engine]   # or [eyes_engine, eyes_web]
 ```
 
 The full ready-to-flash file is in [`examples/quickstart/eyes.yaml`](examples/quickstart/eyes.yaml).  
@@ -88,8 +106,8 @@ Default hardware is the AZ-Delivery ESP32 DevKit V4 + GC9A01A.
 
 | Option | What you get |
 |--------|--------------|
-| **Full** | Custom `/eyes` page via our `eyes_web` component |
-| **Lightweight** (default) | Normal ESPHome portal with the selects |
+| **Full** | Custom `/eyes` page via `eyes_web` (`components: [eyes_engine, eyes_web]`) |
+| **Lightweight** (default) | Normal ESPHome portal with the selects (`components: [eyes_engine]`) |
 | **None** | No web UI (Home Assistant still works) |
 
 ## YAML builder

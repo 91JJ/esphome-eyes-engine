@@ -6,79 +6,76 @@
   <title>ESPHome Eyes Engine – YAML Generator</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0b0d12; color: #e8e8e8; margin: 0; padding: 24px; }
-    h1 { font-size: 1.7rem; margin: 0 0 6px; font-weight: 600; }
-    .sub { color: #9aa; margin: 0 0 20px; }
-    .panel { background: #161922; border-radius: 12px; padding: 18px; margin: 16px 0; }
-    .panel h2 { font-size: 1rem; margin: 0 0 12px; color: #cdd; }
-    label { display: block; margin: 10px 0 4px; font-size: 0.85rem; color: #aaa; }
-    select, button { width: 100%; max-width: 360px; padding: 9px 12px; border-radius: 6px; border: 1px solid #333; background: #222; color: #eee; font-size: 0.95rem; }
-    button { background: #2563eb; border: none; cursor: pointer; margin-top: 14px; font-weight: 600; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0b0d12; color: #e8e8e8; margin: 0; padding: 16px; }
+    h1 { font-size: 1.3rem; margin: 0 0 4px; }
+    .sub { color: #9aa; margin: 0 0 12px; font-size: 0.9rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 10px 0; }
+    .row > div { flex: 1; min-width: 140px; }
+    label { display: block; margin: 0 0 3px; font-size: 0.75rem; color: #aaa; }
+    select, button { width: 100%; padding: 7px 9px; border-radius: 5px; border: 1px solid #333; background: #222; color: #eee; font-size: 0.85rem; }
+    button { background: #2563eb; border: none; cursor: pointer; font-weight: 600; }
     button:hover { background: #1d4ed8; }
-    pre { background: #0e1016; padding: 14px; border-radius: 8px; overflow: auto; max-height: 520px; font-size: 0.78rem; line-height: 1.4; border: 1px solid #222; }
-    .warn { color: #fbbf24; font-size: 0.85rem; margin-top: 14px; line-height: 1.5; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
-    .card { background: #1c1f28; border-radius: 14px; padding: 12px 10px 10px; text-align: center; cursor: pointer; border: 2px solid transparent; transition: 0.12s; }
-    .card:hover { border-color: #3a4a6a; background: #20242e; }
-    .card.active { border-color: #4af; background: #1a2230; }
-    .preview { width: 110px; height: 110px; margin: 0 auto 8px; border-radius: 50%; position: relative; background: #0a0a0c; overflow: hidden; box-shadow: inset 0 0 0 1px #222; }
-    .sclera { position: absolute; inset: 7px; border-radius: 50%; background: #f4f1ea; }
+    pre { background: #0e1016; padding: 10px; border-radius: 6px; overflow: auto; max-height: 360px; font-size: 0.75rem; line-height: 1.35; border: 1px solid #222; margin: 10px 0; }
+    .warn { color: #fbbf24; font-size: 0.78rem; margin: 8px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 8px 0; }
+    .card { background: #1c1f28; border-radius: 8px; padding: 6px 4px 4px; text-align: center; cursor: pointer; border: 2px solid transparent; }
+    .card:hover { border-color: #3a4a6a; }
+    .card.active { border-color: #4af; }
+    .preview { width: 64px; height: 64px; margin: 0 auto 3px; border-radius: 50%; position: relative; background: #0a0a0c; overflow: hidden; }
+    .sclera { position: absolute; inset: 4px; border-radius: 50%; background: #f4f1ea; }
     .iris { position: absolute; border-radius: 50%; }
     .pupil { position: absolute; border-radius: 50%; background: #08080a; }
-    .highlight { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: 0.9; }
-    .label { font-size: 12.5px; color: #ddd; }
+    .highlight { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; }
+    .label { font-size: 10px; color: #ccc; }
   </style>
 </head>
 <body>
   <h1>ESPHome Eyes Engine</h1>
-  <p class="sub">Pick a starting eye, set the board, then generate YAML.</p>
+  <p class="sub">Click an eye, set options, generate YAML.</p>
 
-  <div class="panel">
-    <h2>Starting eye</h2>
-    <div class="grid" id="grid"></div>
-    <input type="hidden" id="style" value="defaultEye">
+  <div class="grid" id="grid"></div>
+  <input type="hidden" id="style" value="defaultEye">
+
+  <div class="row">
+    <div>
+      <label>Colour</label>
+      <select id="color">
+        <option>brown</option><option>blue</option><option>green</option><option>hazel</option>
+        <option>red</option><option>yellow</option><option>purple</option><option>cyan</option>
+        <option>white</option><option>black</option><option>orange</option>
+      </select>
+    </div>
+    <div>
+      <label>Count</label>
+      <select id="count">
+        <option value="1">Single</option>
+        <option value="2">Dual</option>
+      </select>
+    </div>
+    <div>
+      <label>Board</label>
+      <select id="board">
+        <option value="az-delivery-devkit-v4">AZ-Delivery ESP32</option>
+        <option value="esp32dev">Generic ESP32</option>
+        <option value="esp32-s3-devkitc-1">ESP32-S3</option>
+      </select>
+    </div>
+    <div>
+      <label>/eyes page</label>
+      <select id="full">
+        <option value="no">No</option>
+        <option value="yes">Yes</option>
+      </select>
+    </div>
+    <div>
+      <label>&nbsp;</label>
+      <button onclick="generate()">Generate</button>
+    </div>
   </div>
 
-  <div class="panel">
-    <h2>Options</h2>
-    <label>Starting colour</label>
-    <select id="color">
-      <option>brown</option><option>blue</option><option>green</option><option>hazel</option>
-      <option>red</option><option>yellow</option><option>purple</option><option>cyan</option>
-      <option>white</option><option>black</option><option>orange</option>
-    </select>
+  <pre id="output">Click Generate…</pre>
 
-    <label>Eye count</label>
-    <select id="count">
-      <option value="1">Single</option>
-      <option value="2">Dual</option>
-    </select>
-
-    <label>Board</label>
-    <select id="board">
-      <option value="az-delivery-devkit-v4">AZ-Delivery ESP32 DevKit V4 (default)</option>
-      <option value="esp32dev">Generic ESP32 DevKit</option>
-      <option value="esp32-s3-devkitc-1">ESP32-S3 DevKit</option>
-    </select>
-
-    <label>Include /eyes page</label>
-    <select id="full">
-      <option value="no">No — lightweight portal only</option>
-      <option value="yes">Yes — eyes_web</option>
-    </select>
-
-    <button onclick="generate()">Generate YAML</button>
-  </div>
-
-  <div class="panel">
-    <h2>YAML</h2>
-    <pre id="output">Click Generate YAML…</pre>
-  </div>
-
-  <p class="warn">
-    ⚠️ Power the GC9A01A from 3V3, use a common ground, and check pins before powering on.<br>
-    Default pins (AZ-Delivery + GC9A01A): SCL=GPIO18, SDA=GPIO23, CS=GPIO5, DC=GPIO16, RST=GPIO17.
-  </p>
+  <p class="warn">⚠️ 3V3 only, common ground. Default pins: SCL=18 SDA=23 CS=5 DC=16 RST=17</p>
 
   <script>
     const styles = [
@@ -136,7 +133,7 @@
         if (s.sclera) scl.style.background = s.sclera;
         p.appendChild(scl);
       }
-      const size = 52;
+      const size = 50;
       const iris = document.createElement("div");
       iris.className = "iris";
       iris.style.width = iris.style.height = size + "%";
@@ -146,18 +143,18 @@
       if (!s.robot) {
         const pup = document.createElement("div");
         pup.className = "pupil";
-        if (s.slit) { pup.style.width = "9%"; pup.style.height = "58%"; pup.style.left = "45.5%"; pup.style.top = "21%"; pup.style.borderRadius = "2px"; }
-        else { pup.style.width = pup.style.height = "34%"; pup.style.left = pup.style.top = "33%"; }
+        if (s.slit) { pup.style.width = "10%"; pup.style.height = "55%"; pup.style.left = "45%"; pup.style.top = "22%"; pup.style.borderRadius = "1px"; }
+        else { pup.style.width = pup.style.height = "32%"; pup.style.left = pup.style.top = "34%"; }
         iris.appendChild(pup);
         const hl = document.createElement("div");
         hl.className = "highlight";
-        hl.style.left = "26%"; hl.style.top = "26%";
+        hl.style.left = "28%"; hl.style.top = "28%";
         iris.appendChild(hl);
       }
       if (s.robot) {
         const box = document.createElement("div");
-        box.style.position = "absolute"; box.style.width = "68%"; box.style.height = "46%";
-        box.style.left = "16%"; box.style.top = "27%"; box.style.background = s.iris; box.style.borderRadius = "7px";
+        box.style.position = "absolute"; box.style.width = "66%"; box.style.height = "44%";
+        box.style.left = "17%"; box.style.top = "28%"; box.style.background = s.iris; box.style.borderRadius = "4px";
         p.appendChild(box);
       }
       return p;

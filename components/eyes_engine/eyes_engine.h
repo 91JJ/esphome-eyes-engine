@@ -8,67 +8,22 @@ namespace esphome {
 namespace eyes_engine {
 
 enum class EyeStyle : uint8_t {
-  STYLE_DEFAULT = 0,   // was DEFAULT – clashes with Arduino.h #define DEFAULT
-  ANIME,
-  CAT,
-  DOE,
-  DOOM,
-  DOOM_SPIRAL,
-  DRAGON,
-  GOAT,
-  SNAKE,
-  ROBOT,
-  SCANNER,
-  FLAMING,
-  SKULL,
-  TERMINATOR,
-  MINION,
-  CYBER,
-  PUMPKIN,
-  SPIRAL,
-  HEART,
-  ANGRY,
-  HAPPY,
-  LOVE,
-  SAD,
-  SLEEPY,
-  WINK,
-  RAINBOW,
-  NO_SCLERA,
-  FLAT,
-  GLOSSY,
-  FROG,
-  OWL,
-  HYPNO,
-  PULSE,
-  HOMER,
-  KENNY,
-  VADER,
-  SHREK,
-  WALLE,
-  // Keep STYLE_COUNT last
+  STYLE_DEFAULT = 0,
+  ANIME, CAT, DOE, DOOM, DOOM_SPIRAL, DRAGON, GOAT, SNAKE,
+  ROBOT, SCANNER, FLAMING, SKULL, TERMINATOR, MINION, CYBER,
+  PUMPKIN, SPIRAL, HEART, ANGRY, HAPPY, LOVE, SAD, SLEEPY,
+  WINK, RAINBOW, NO_SCLERA, FLAT, GLOSSY, FROG, OWL, HYPNO,
+  PULSE, HOMER, KENNY, VADER, SHREK, WALLE,
   STYLE_COUNT
 };
 
 enum class EyeMotion : uint8_t {
-  WANDER = 0,
-  STATIC,
-  BLINK_ONLY,
-  LOOK_LEFT,
-  LOOK_RIGHT,
-  LOOK_UP,
-  LOOK_DOWN,
-  CRAZY,
-  SLOW_DRIFT,
-  ORBIT,
-  PULSE,
-  // Keep MOTION_COUNT last
+  WANDER = 0, STATIC, BLINK_ONLY, LOOK_LEFT, LOOK_RIGHT,
+  LOOK_UP, LOOK_DOWN, CRAZY, SLOW_DRIFT, ORBIT, PULSE,
   MOTION_COUNT
 };
 
-struct EyeColor {
-  uint8_t r, g, b;
-};
+struct EyeColor { uint8_t r, g, b; };
 
 class EyesEngine : public Component {
  public:
@@ -83,10 +38,12 @@ class EyesEngine : public Component {
   void set_eye_count(int count) { this->eye_count_ = (count >= 2) ? 2 : 1; }
   void set_update_interval(uint32_t ms) { this->update_interval_ms_ = ms; }
 
-  // Called from selects / API
   void set_style_by_name(const std::string &name);
   void set_motion_by_name(const std::string &name);
   void set_color_by_name(const std::string &name);
+
+  // Call this from the display lambda so the buffer is flushed to the panel.
+  void draw(display::Display &it);
 
  protected:
   void update_animation_();
@@ -102,7 +59,6 @@ class EyesEngine : public Component {
   EyeMotion motion_{EyeMotion::WANDER};
   int color_index_{0};
   int eye_count_{1};
-
   int gaze_x_{0};
   int gaze_y_{0};
   int lid_px_{0};

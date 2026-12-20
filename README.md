@@ -14,6 +14,8 @@ The component draws everything. Your YAML only sets the hardware and a starting 
 
 ## Visual examples
 
+These are illustrative previews. The real eyes are drawn procedurally in C++ on the device (circles, slits, rings, highlights). The look is close but not a pixel-perfect screenshot.
+
 | Default | Cat | Robot |
 |---------|-----|-------|
 | ![default](docs/images/default-eye.jpg) | ![cat](docs/images/cat-eye.jpg) | ![robot](docs/images/robot-eye.jpg) |
@@ -45,7 +47,26 @@ custom_web_server:
   - path: /eyes
     html: eyes.html
 
-# ... spi + display ...
+spi:
+  - id: eye_spi
+    clk_pin: GPIO18
+    mosi_pin: GPIO23
+
+display:
+  - platform: mipi_spi
+    id: eye_display
+    model: GC9A01A
+    spi_id: eye_spi
+    cs_pin: GPIO5
+    dc_pin: GPIO16
+    reset_pin: GPIO17
+    invert_colors: true
+    color_order: bgr
+    data_rate: 20MHz
+    spi_mode: MODE3
+    dimensions:
+      width: 240
+      height: 240
 
 eyes_engine:
   id: eyes
@@ -100,9 +121,6 @@ Default wiring (AZ-Delivery + GC9A01A):
 | VCC     | 3V3 |
 | GND     | GND |
 
-⚠️ Power the display from 3V3, common ground, double-check pins before powering on.  
-Full warnings and product link are in the example READMEs.
-
 ## Adding your own eyes
 
 See [CONTRIBUTING.md](docs/CONTRIBUTING.md).
@@ -110,3 +128,13 @@ See [CONTRIBUTING.md](docs/CONTRIBUTING.md).
 ## License
 
 MIT – see [LICENSE](LICENSE).
+
+## ⚠️ Electronics warning
+
+- Power the GC9A01A from the ESP32 **3V3** pin (or a regulated 3.3 V supply). Do not connect VCC to 5 V unless you have confirmed the module is 5 V tolerant.
+- Always connect a common ground between the ESP32 and the display.
+- Double-check SCL, SDA, CS, DC and RST before powering on. Wrong pins can leave the display blank or damage the module.
+- Do not power multiple high-current devices from the ESP32’s 3V3 regulator without checking the load. If anything gets hot, stop.
+- This is a hobby project. Use at your own risk. The authors are not responsible for damaged hardware.
+
+Full pinout and product link are in the example READMEs.

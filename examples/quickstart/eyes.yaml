@@ -1,0 +1,151 @@
+# ESPHome Eyes Engine – Quick Start
+# Works on ESPHome 2026.1.0 through 2026.4.2+ (no external-component breaking changes that affect this config).
+#
+# Copy this file, update the secrets, then flash.
+#
+# Default hardware: AZ-Delivery ESP32 DevKit V4 + 240×240 GC9A01A
+# Change board / pins if your hardware differs.
+
+substitutions:
+  device_name: eyes
+  friendly_name: Eyes
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: az-delivery-devkit-v4
+  framework:
+    type: arduino
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: ${device_name}
+    password: !secret fallback_password
+
+api:
+ota:
+  platform: esphome
+
+logger:
+  level: INFO
+
+# ----- External components -----
+external_components:
+  - source: github://91JJ/esphome-eyes-engine@main
+    components: [eyes_engine]
+  # Custom web server for the /eyes page
+  - source: github://sylphrena0/esphome-custom-web-server@8ed5732cfe46aecbaee490e3a7dbac97545b18d2
+    components: [custom_web_server]
+
+web_server:
+  port: 80
+  version: 3
+
+custom_web_server:
+  - path: /eyes
+    html: eyes.html          # place web/eyes.html next to this YAML
+
+spi:
+  - id: eye_spi
+    clk_pin: GPIO18
+    mosi_pin: GPIO23
+
+display:
+  - platform: mipi_spi
+    id: eye_display
+    model: GC9A01A
+    spi_id: eye_spi
+    cs_pin: GPIO5
+    dc_pin: GPIO16
+    reset_pin: GPIO17
+    invert_colors: true
+    color_order: bgr
+    data_rate: 20MHz
+    spi_mode: MODE3
+    dimensions:
+      width: 240
+      height: 240
+
+# ----- Eyes Engine -----
+eyes_engine:
+  id: eyes
+  display_id: eye_display
+  style: defaultEye
+  color: brown
+  motion: wander
+  eye_count: 1
+  update_interval: 25ms
+
+# ----- Web portal selects -----
+select:
+  - platform: template
+    name: "Eye Style"
+    id: eye_style_select
+    optimistic: true
+    initial_option: defaultEye
+    options:
+      - defaultEye
+      - animeEye
+      - catEye
+      - doeEye
+      - doomEye
+      - dragonEye
+      - robotEye
+      - scannerEye
+      - flamingEye
+      - skullEye
+      - terminatorEye
+      - minionEye
+      - cyberEye
+      - pumpkinEye
+      - spiralEye
+      - heartEye
+      - angryEye
+      - happyEye
+      - loveEye
+      - sadEye
+      - sleepyEye
+      - winkEye
+      - rainbowEye
+      - homerEye
+      - kennyEye
+      - vaderEye
+      - shrekEye
+      - wallEEye
+    set_action:
+      - lambda: |-
+          id(eyes).set_style_by_name(x);
+
+  - platform: template
+    name: "Eye Color"
+    id: eye_color
+    optimistic: true
+    initial_option: brown
+    options: [brown, blue, green, hazel, red, yellow, purple, cyan, white, black, orange]
+    set_action:
+      - lambda: |-
+          id(eyes).set_color_by_name(x);
+
+  - platform: template
+    name: "Eye Motion"
+    id: eye_motion
+    optimistic: true
+    initial_option: wander
+    options: [wander, static, blink_only, look_left, look_right, look_up, look_down, crazy, slow_drift, orbit, pulse]
+    set_action:
+      - lambda: |-
+          id(eyes).set_motion_by_name(x);
+
+  - platform: template
+    name: "Eye Count"
+    id: eye_count
+    optimistic: true
+    initial_option: single
+    options: [single, dual]
+    set_action:
+      - lambda: |-
+          id(eyes).set_eye_count(x == "dual" ? 2 : 1);

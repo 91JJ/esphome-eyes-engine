@@ -1,9 +1,7 @@
 # ESPHome Eyes Engine – Quick Start
 # Works on ESPHome 2026.1.0 through 2026.4.2+.
 #
-# The component creates the Eye Style / Color / Motion / Count selects itself,
-# so this YAML stays short. They appear in the web portal and Home Assistant.
-#
+# The component creates the Eye Style / Color / Motion / Count selects itself.
 # Default hardware: AZ-Delivery ESP32 DevKit V4 + 240×240 GC9A01A
 
 substitutions:
@@ -33,19 +31,29 @@ ota:
 logger:
   level: INFO
 
-external_components:
-  - source: github://91JJ/esphome-eyes-engine@main
-    components: [eyes_engine]
-  - source: github://sylphrena0/esphome-custom-web-server@8ed5732cfe46aecbaee490e3a7dbac97545b18d2
-    components: [custom_web_server]
+# ----- Web options -----
+# Choose ONE:
 
+# 1. FULL – custom /eyes page (our own eyes_web)
+# external_components:
+#   - source: github://91JJ/esphome-eyes-engine@main
+#     components: [eyes_engine, eyes_web]
+# web_server:
+#   port: 80
+# eyes_web:
+#   path: /eyes
+#   html: eyes.html
+
+# 2. LIGHTWEIGHT – standard portal (selects appear there)
 web_server:
   port: 80
   version: 3
 
-custom_web_server:
-  - path: /eyes
-    html: eyes.html
+# 3. NONE – comment out web_server above
+
+external_components:
+  - source: github://91JJ/esphome-eyes-engine@main
+    components: [eyes_engine]
 
 spi:
   - id: eye_spi

@@ -22,7 +22,7 @@ These are simple illustrative previews (SVG). The real eyes are drawn procedural
 
 ## Quick start
 
-1. Copy the example YAML below (or use the [builder](generator/index.html)).
+1. Copy the example YAML below (or use the [YAML builder](https://91jj.github.io/esphome-eyes-engine/generator/)).
 2. Set your Wi-Fi secrets.
 3. Flash.
 4. Open the normal ESPHome web portal or `http://<ip>/eyes`.
@@ -116,8 +116,9 @@ Default hardware is the AZ-Delivery ESP32 DevKit V4 + GC9A01A.
 
 ## YAML builder
 
-A multi-step browser builder lives in [`generator/`](generator/).  
-Look → Display → Board → Pins → YAML.
+[https://91jj.github.io/esphome-eyes-engine/generator/](https://91jj.github.io/esphome-eyes-engine/generator/)
+
+Pick a starting eye from the visual grid, choose board and options, then copy the generated YAML.
 
 ## Hardware notes
 

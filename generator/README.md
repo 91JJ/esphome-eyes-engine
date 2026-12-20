@@ -1,13 +1,13 @@
-# YAML Generator
+# YAML Builder
 
-Open `index.html` in a browser (or host it on GitHub Pages).
+Multi-step wizard that follows the same flow as the earlier builder:
 
-It walks through:
-- ESPHome version
-- Board (defaults to AZ-Delivery ESP32 DevKit V4)
-- Display (GC9A01A)
-- Eye count, starting style and colour
+1. Look (starting style + colour)
+2. Display (panel + eye count)
+3. Board
+4. Pins (defaults to AZ-Delivery + GC9A01A)
+5. YAML
 
-Then it produces a complete copy-paste YAML that includes the Eyes Engine component, web-portal selects, and the `/eyes` page.
+Open `index.html` in a browser or host it on GitHub Pages.
 
-The component creates the selects itself, so the generated YAML stays compact.
+The generated YAML is compact. The component creates the Style / Color / Motion / Count selects at runtime, so users can change eyes after flashing.

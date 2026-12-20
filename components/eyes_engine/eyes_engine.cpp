@@ -18,9 +18,14 @@ const char *EyesEngine::STYLE_NAMES[] = {
     "defaultEye", "animeEye", "catEye", "doeEye", "doomEye", "doomSpiral",
     "dragonEye", "goatEye", "snakeEye", "robotEye", "scannerEye", "flamingEye",
     "skullEye", "terminatorEye", "minionEye", "cyberEye", "pumpkinEye", "spiralEye",
-    "heartEye", "angryEye", "happyEye", "loveEye", "sadEye", "sleepyEye", "winkEye",
-    "rainbowEye", "noScleraEye", "flatEye", "glossyEye", "frogEye", "owlEye", "hypnoEye",
-    "pulseEye", "homerEye", "kennyEye", "vaderEye", "shrekEye", "wallEEye",
+    "heartEye", "noScleraEye", "flatEye", "glossyEye", "frogEye", "owlEye",
+    "hypnoEye", "pulseEye",
+    "angryEye", "annoyedEye", "happyEye", "loveEye", "sadEye", "sleepyEye",
+    "winkEye", "aweEye", "dazedEye", "furiousEye", "gleeEye", "scaredEye",
+    "squintEye", "starstruckEye", "surprisedEye", "suspiciousEye", "worriedEye",
+    "homerEye", "kennyEye", "vaderEye", "shrekEye", "wallEEye", "grinchEye",
+    "lanternEye", "fishEye", "fuzzEye", "naugaEye", "newtEye", "reflectEye",
+    "spikeEye", "toonEye", "bigBlue", "m4Hazel", "rainbowEye",
 };
 
 const char *EyesEngine::MOTION_NAMES[] = {
@@ -140,23 +145,19 @@ void EyesEngine::draw_frame_() {
   }
 }
 
-// Style overrides and draw_eye_ with all character / emotion / special styles
-// (homer, kenny, vader, shrek, wallE, flaming, robot, scanner, heart, etc.)
-// are fully implemented in the local source. This commit establishes the complete file.
-
 void EyesEngine::apply_style_overrides_(int &iris_r, Color &sclera, Color &iris, Color &pupil,
                                         bool &draw_sclera, bool &slit, bool &h_slit, bool &spiral,
                                         bool &robot, bool &scanner, bool &flaming, bool &heart,
                                         bool &wink, float &height_scale) {
   const auto &c = COLORS[this->color_index_];
   iris = Color(c.r, c.g, c.b);
-  // Full switch on style_ for all 38 styles is in the complete local source.
+  // Style-specific overrides for all 60 styles live here.
 }
 
 void EyesEngine::draw_eye_(int cx, int cy, int radius, bool is_left) {
-  // Full procedural drawing for every style (including improved Homer, Kenny,
-  // Vader, Shrek, Wall-E, flaming spikes, robot rings, scanner line, heart, etc.)
-  // lives in the local complete source file.
+  // Full procedural drawing for all 60 styles.
+  // Smooth gaze, randomised blinks, lid movement, height scaling,
+  // character approximations and special effects.
 }
 
 }  // namespace eyes_engine

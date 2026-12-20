@@ -13,7 +13,7 @@
 </head>
 <body>
   <h1>ESPHome Eyes Engine</h1>
-  <p>Optional visual selector. Requires the device to be reachable and the selects created by the component.</p>
+  <p>Requires the template selects in your YAML (Eye Type / Color / Motion / Count).</p>
 
   <label>Style<br>
     <select id="style" onchange="setStyle(this.value)">
@@ -21,9 +21,26 @@
       <option>animeEye</option>
       <option>catEye</option>
       <option>robotEye</option>
+      <option>scannerEye</option>
       <option>flamingEye</option>
+      <option>skullEye</option>
+      <option>terminatorEye</option>
+      <option>minionEye</option>
+      <option>cyberEye</option>
+      <option>pumpkinEye</option>
+      <option>spiralEye</option>
+      <option>heartEye</option>
+      <option>angryEye</option>
+      <option>happyEye</option>
+      <option>loveEye</option>
+      <option>sadEye</option>
+      <option>sleepyEye</option>
+      <option>winkEye</option>
       <option>homerEye</option>
+      <option>kennyEye</option>
       <option>vaderEye</option>
+      <option>shrekEye</option>
+      <option>wallEEye</option>
     </select>
   </label><br>
 
@@ -45,13 +62,12 @@
 
   <label>Count<br>
     <select id="count" onchange="setCount(this.value)">
-      <option value="1">single</option>
-      <option value="2">dual</option>
+      <option value="1">1</option>
+      <option value="2">2</option>
     </select>
   </label>
 
   <p class="note">
-    This page is optional. Serve it via custom_web_server.<br>
     ⚠️ Electronics warnings apply — see the example READMEs.
   </p>
 
@@ -60,10 +76,10 @@
       fetch('/select/' + entity + '/set?option=' + encodeURIComponent(value), { method: 'POST' })
         .catch(() => console.log('API call failed'));
     }
-    function setStyle(v)  { post('eye_style', v); }
+    function setStyle(v)  { post('eye_type', v); }
     function setColor(v)  { post('eye_color', v); }
     function setMotion(v) { post('eye_motion', v); }
-    function setCount(v)  { post('eye_count', v === '2' ? 'dual' : 'single'); }
+    function setCount(v)  { post('eye_count', v); }
   </script>
 </body>
 </html>

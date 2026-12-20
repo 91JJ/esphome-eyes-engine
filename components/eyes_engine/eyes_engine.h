@@ -9,7 +9,7 @@ namespace esphome {
 namespace eyes_engine {
 
 enum class EyeStyle : uint8_t {
-  DEFAULT = 0,
+  STYLE_DEFAULT = 0,
   ANIME, CAT, DOE, DOOM, DOOM_SPIRAL,
   DRAGON, GOAT, SNAKE, ROBOT, SCANNER, FLAMING,
   SKULL, TERMINATOR, MINION, CYBER, PUMPKIN, SPIRAL,
@@ -88,7 +88,7 @@ class EyesEngine : public Component {
                               bool &wink, float &height_scale);
 
   display::Display *display_{nullptr};
-  EyeStyle style_{EyeStyle::DEFAULT};
+  EyeStyle style_{EyeStyle::STYLE_DEFAULT};
   EyeMotion motion_{EyeMotion::WANDER};
   int color_index_{0};
   int eye_count_{1};

@@ -1,23 +1,22 @@
 # Optional Web Page
 
-`eyes.html` is a lightweight optional visual selector for the Eyes Engine.
+`eyes.html` is a lightweight visual selector for the Eyes Engine.
 
-## How to use
-
-Serve it with the existing `custom_web_server` component (or any static file server):
+## How to use (our own component)
 
 ```yaml
 external_components:
-  - source: github://sylphrena0/esphome-custom-web-server@8ed5732cfe46aecbaee490e3a7dbac97545b18d2
-    components: [custom_web_server]
+  - source: github://91JJ/esphome-eyes-engine@main
+    components: [eyes_engine, eyes_web]
 
-custom_web_server:
-  - path: /eyes
-    html: eyes.html
+web_server:
+  port: 80
+
+eyes_web:
+  path: /eyes
+  html: eyes.html          # place this file next to your YAML
 ```
 
-Place `eyes.html` next to your YAML (or adjust the path).
+This uses the project’s own `eyes_web` component. No external web-server component is required.
 
-It calls the template selects defined in the example YAML. Entity IDs may need small adjustments to match your exact configuration.
-
-This page is completely optional and does not affect the core C++ component.
+The page is optional. With only `web_server:` the Style / Color / Motion / Count selects still appear in the normal ESPHome portal.

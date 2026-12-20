@@ -10,7 +10,7 @@ The component draws everything. Your YAML only sets the hardware and a starting 
 - Smooth gaze, randomised blinks, height scaling and wink
 - Single or dual eyes on one display
 - Four selects that appear automatically in the ESPHome web portal
-- Optional `/eyes` page for a simple visual selector
+- Optional `/eyes` page (served by our own `eyes_web` component)
 
 ## Visual examples
 
@@ -36,16 +36,10 @@ More styles (anime, flaming, skull, terminator, minion, pumpkin, heart, etc.) ar
 external_components:
   - source: github://91JJ/esphome-eyes-engine@main
     components: [eyes_engine]
-  - source: github://sylphrena0/esphome-custom-web-server@8ed5732cfe46aecbaee490e3a7dbac97545b18d2
-    components: [custom_web_server]
 
 web_server:
   port: 80
   version: 3
-
-custom_web_server:
-  - path: /eyes
-    html: eyes.html
 
 spi:
   - id: eye_spi
@@ -78,34 +72,30 @@ eyes_engine:
   update_interval: 25ms
 ```
 
-The full ready-to-flash file (with board, pins and Wi-Fi) is in [`examples/quickstart/eyes.yaml`](examples/quickstart/eyes.yaml).  
-Default hardware is the AZ-Delivery ESP32 DevKit V4 + GC9A01A.
+### Optional full `/eyes` page
 
-## Optional /eyes page
-
-A tiny HTML selector is included. Serve it with the custom web server shown above.
-
-Snippet:
-
-```html
-<label>Style<br>
-  <select id="style" onchange="setStyle(this.value)">
-    <option>defaultEye</option>
-    <option>animeEye</option>
-    <option>catEye</option>
-    <option>robotEye</option>
-    <!-- more options -->
-  </select>
-</label>
+```yaml
+# add eyes_web to the components list above, then:
+eyes_web:
+  path: /eyes
+  html: eyes.html
 ```
 
-Full page: [`web/eyes.html`](web/eyes.html)
+The full ready-to-flash file is in [`examples/quickstart/eyes.yaml`](examples/quickstart/eyes.yaml).  
+Default hardware is the AZ-Delivery ESP32 DevKit V4 + GC9A01A.
+
+## Web options
+
+| Option | What you get |
+|--------|--------------|
+| **Full** | Custom `/eyes` page via our `eyes_web` component |
+| **Lightweight** (default) | Normal ESPHome portal with the selects |
+| **None** | No web UI (Home Assistant still works) |
 
 ## YAML builder
 
 A multi-step browser builder lives in [`generator/`](generator/).  
-Look → Display → Board → Pins → YAML.  
-It outputs the same compact config.
+Look → Display → Board → Pins → YAML.
 
 ## Hardware notes
 

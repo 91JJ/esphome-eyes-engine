@@ -26,7 +26,12 @@ async def to_code(config):
     html_path = config[CONF_HTML]
 
     with open(html_path, "r", encoding="utf-8") as f:
-        html = f.read().replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+        raw = f.read()
 
-    var = cg.new_Pvariable(config[CONF_ID], base, path, html)
+    # Escape for a C string: backslash and quote only. Newlines stay as real newlines
+    # so the generated C string contains actual line breaks (or use \n which the compiler interprets).
+    # ESPHome codegen quotes the argument, so we only need to escape " and \.
+    escaped = raw.replace("\\", "\\\\").replace('"', '\\"')
+
+    var = cg.new_Pvariable(config[CONF_ID], base, path, escaped)
     await cg.register_component(var, config)

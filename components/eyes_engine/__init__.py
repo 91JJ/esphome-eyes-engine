@@ -1,7 +1,7 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import display, select
-from esphome.const import CONF_ID, CONF_NAME
+from esphome.const import CONF_ID, CONF_NAME, CONF_DISABLED_BY_DEFAULT, CONF_ENTITY_CATEGORY
 
 DEPENDENCIES = ["display"]
 AUTO_LOAD = ["select"]
@@ -44,10 +44,20 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_UPDATE_INTERVAL, default="25ms"): cv.positive_time_period_milliseconds,
 }).extend(cv.COMPONENT_SCHEMA)
 
-async def _make_select(parent, name: str, options: list, kind: str):
+def _select_config(name: str):
+    """Minimal validated select config with the keys entity setup expects."""
     sel_id = cv.declare_id(EyesSelect)(f"{name.lower().replace(' ', '_')}_sel")
-    sel = cg.new_Pvariable(sel_id, parent, kind)
-    await select.register_select(sel, {CONF_ID: sel_id, CONF_NAME: name}, options=options)
+    return {
+        CONF_ID: sel_id,
+        CONF_NAME: name,
+        CONF_DISABLED_BY_DEFAULT: False,
+        CONF_ENTITY_CATEGORY: cv.ENTITY_CATEGORY_CONFIG,
+    }
+
+async def _make_select(parent, name: str, options: list, kind: str):
+    conf = _select_config(name)
+    sel = cg.new_Pvariable(conf[CONF_ID], parent, kind)
+    await select.register_select(sel, conf, options=options)
     return sel
 
 async def to_code(config):

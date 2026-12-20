@@ -2,6 +2,7 @@
 
 #include "esphome/core/component.h"
 #include "esphome/components/display/display.h"
+#include "esphome/components/select/select.h"
 #include <string>
 
 namespace esphome {
@@ -25,6 +26,19 @@ enum class EyeMotion : uint8_t {
 
 struct EyeColor { uint8_t r, g, b; };
 
+class EyesEngine;
+
+class EyesSelect : public select::Select {
+ public:
+  EyesSelect(EyesEngine *parent, const char *kind) : parent_(parent), kind_(kind) {}
+
+ protected:
+  void control(const std::string &value) override;
+
+  EyesEngine *parent_;
+  const char *kind_;
+};
+
 class EyesEngine : public Component {
  public:
   void setup() override;
@@ -41,6 +55,9 @@ class EyesEngine : public Component {
   void set_style_by_name(const std::string &name);
   void set_motion_by_name(const std::string &name);
   void set_color_by_name(const std::string &name);
+
+  // Called by the owned selects when the user changes a value.
+  void on_select(const char *kind, const std::string &value);
 
   // Call this from the display lambda so the buffer is flushed to the panel.
   void draw(display::Display &it);

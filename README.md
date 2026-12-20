@@ -1,55 +1,111 @@
 # ESPHome Eyes Engine
 
-Custom C++ component for smooth, high-performance animated eyes on ESPHome (GC9A01 and other displays).
+Smooth animated eyes for ESPHome, written in C++ so they stay fluid even with many styles.
 
-All eye styles, animations, gaze, blinks and effects live in C++ for maximum smoothness and the largest possible set of eyes. YAML only configures hardware and selects.
+The component draws everything. Your YAML only sets the hardware and a starting look. After flashing you can change style, colour, motion and eye count from the web portal or Home Assistant.
 
-## Quick start (copy-paste YAML)
+## What you get
 
-Ready-to-use configuration that pulls the component, creates the web-portal selects, and serves the `/eyes` page:
+- 38 eye styles (default, anime, cat, robot, flaming, Homer, Kenny, Vader, Shrek, Wall-E and more)
+- Smooth gaze, randomised blinks, height scaling and wink
+- Single or dual eyes on one display
+- Four selects that appear automatically in the ESPHome web portal
+- Optional `/eyes` page for a simple visual selector
 
-- [`examples/quickstart/eyes.yaml`](examples/quickstart/eyes.yaml)
+## Visual examples
 
-Works on ESPHome 2026.1.0 through 2026.4.2+.
+| Default | Cat | Robot |
+|---------|-----|-------|
+| ![default](docs/images/default-eye.jpg) | ![cat](docs/images/cat-eye.jpg) | ![robot](docs/images/robot-eye.jpg) |
 
-Default hardware is the AZ-Delivery ESP32 DevKit V4 + GC9A01A. Change board/pins as needed.
+More styles (anime, flaming, skull, terminator, minion, pumpkin, heart, etc.) are included in the component.
 
-## YAML Generator
+## Quick start
 
-A simple browser-based generator lives in [`generator/`](generator/).
-Select version, board, display, eye count and starting style → it outputs a complete YAML.
+1. Copy the example YAML below (or use the [builder](generator/index.html)).
+2. Place `web/eyes.html` next to your YAML if you want the `/eyes` page.
+3. Set your Wi-Fi secrets.
+4. Flash.
+5. Open the normal ESPHome web portal or `http://<ip>/eyes`.
 
-## Eyes Engine Component
+### Short YAML example
 
-The custom C++ component lives in `components/eyes_engine/`.
+```yaml
+external_components:
+  - source: github://91JJ/esphome-eyes-engine@main
+    components: [eyes_engine]
+  - source: github://sylphrena0/esphome-custom-web-server@8ed5732cfe46aecbaee490e3a7dbac97545b18d2
+    components: [custom_web_server]
 
-It currently includes 38 styles and 11 motion modes with smooth gaze, randomised blinks, height scaling for emotions, wink support, improved character approximations (Homer, Kenny, Vader, Shrek, Wall-E), and single/dual.
+web_server:
+  port: 80
+  version: 3
 
-A ready-to-use example that drives a GC9A01A with the component is in:
+custom_web_server:
+  - path: /eyes
+    html: eyes.html
 
-- [`examples/eyes-engine-gc9a01/`](examples/eyes-engine-gc9a01/)
+# ... spi + display ...
 
-Optional lightweight web selector:
+eyes_engine:
+  id: eyes
+  display_id: eye_display
+  style: defaultEye          # starting style only
+  color: brown
+  motion: wander
+  eye_count: 1
+  update_interval: 25ms
+```
 
-- [`web/eyes.html`](web/eyes.html) (see `web/README.md`)
+The full ready-to-flash file (with board, pins and Wi-Fi) is in [`examples/quickstart/eyes.yaml`](examples/quickstart/eyes.yaml).  
+Default hardware is the AZ-Delivery ESP32 DevKit V4 + GC9A01A.
 
-The original full YAML + lambda version is preserved as a reference:
+## Optional /eyes page
 
-- [`examples/az-delivery-esp32-gc9a01/`](examples/az-delivery-esp32-gc9a01/)
+A tiny HTML selector is included. Serve it with the custom web server shown above.
 
-⚠️ Always read the electronics safety warnings in the example READMEs.
+Snippet:
 
-## Goals
+```html
+<label>Style<br>
+  <select id="style" onchange="setStyle(this.value)">
+    <option>defaultEye</option>
+    <option>animeEye</option>
+    <option>catEye</option>
+    <option>robotEye</option>
+    <!-- more options -->
+  </select>
+</label>
+```
 
-- All drawing and animation in custom component (no heavy YAML lambdas).
-- Easy example YAMLs for ESPHome ≥ 2025.1 covering common boards and displays.
-- Optional custom `/eyes` web page for live selection.
-- Future GitHub Pages interactive generator that produces a flashable YAML for any board/display combination.
-- Clear contribution path so anyone can add new eyes.
+Full page: [`web/eyes.html`](web/eyes.html)
 
-## Status
+## YAML builder
 
-Early stage. Component, quickstart YAML, optional web page and generator are usable.
+A multi-step browser builder lives in [`generator/`](generator/).  
+Look → Display → Board → Pins → YAML.  
+It outputs the same compact config.
+
+## Hardware notes
+
+Default wiring (AZ-Delivery + GC9A01A):
+
+| Display | ESP32 |
+|---------|-------|
+| SCL     | GPIO18 |
+| SDA     | GPIO23 |
+| CS      | GPIO5 |
+| DC      | GPIO16 |
+| RST     | GPIO17 |
+| VCC     | 3V3 |
+| GND     | GND |
+
+⚠️ Power the display from 3V3, common ground, double-check pins before powering on.  
+Full warnings and product link are in the example READMEs.
+
+## Adding your own eyes
+
+See [CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ## License
 

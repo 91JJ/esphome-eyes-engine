@@ -1,32 +1,30 @@
-# Contributing to ESPHome Eyes Engine
+# Contributing
 
-## Adding a new eye style
+Thanks for wanting to add to the Eyes Engine.
 
-1. Decide on a unique short name (e.g. `alienEye`, `zombieEye`). Avoid duplicates with existing styles.
+## Adding a new eye
 
-2. Add a drawing function or extend the style switch in `components/eyes_engine/eyes_engine.cpp`.
-   Current styles are registered in the `EyeStyle` enum and `STYLE_NAMES` array in the header / cpp.
-   Keep the enum and name array in sync.
-   Also update `styles/style_list.h`.
+1. Pick a short unique name (`alienEye`, `zombieEye`, etc.).
+2. Add it to the `EyeStyle` enum in `components/eyes_engine/eyes_engine.h`.
+3. Add the same name to `STYLE_NAMES` in `eyes_engine.cpp` and to `styles/style_list.h`.
+4. Add a case in `apply_style_overrides_` (and extra drawing in `draw_eye_` if it needs special shapes).
+5. Test on a single eye first.
+6. Open a pull request.
 
-3. Register the style in the component’s style table / switch so it can be selected by index or name.
+Keep drawing procedural (circles, lines, fills). Avoid large bitmaps when possible.
 
-4. Add the name to the YAML `select` options (and to the optional web page if it lists styles).
+## Style ideas
 
-5. Add a short comment describing the look and any special parameters.
+- Emotion variants (squashed lids, different iris size)
+- Character approximations (procedural, from public reference)
+- Special effects (rings, scan lines, flames, hearts)
 
-6. Test on at least one hardware target (single eye first).
+## Rules
 
-7. Update this file or the notes if the process changes.
-
-## General rules
-
-- Keep drawing procedural where possible (circles, lines, filled shapes). Avoid large bitmaps unless necessary.
-- Prefer integer math and pre-calculated values for speed.
+- Do not remove existing styles without discussion.
 - Comment non-obvious drawing logic.
-- Preserve existing styles; do not remove them without discussion.
 - Follow the MIT license.
 
-## Reporting issues / suggestions
+## Issues
 
-Open an issue or describe the desired eye (with reference images if possible). Proprietary looks will be recreated procedurally from public descriptions or images.
+Open an issue with a short description and, if you have one, a reference image. Proprietary looks will be recreated procedurally from public descriptions.

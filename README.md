@@ -24,7 +24,7 @@ More styles (anime, flaming, skull, terminator, minion, pumpkin, heart, etc.) ar
 
 ## Quick start
 
-1. Copy the example YAML below (or use the [builder](generator/index.html)).
+1. Copy the example YAML below (or use the [builder](https://91JJ.github.io/esphome-eyes-engine/generator/)).
 2. For the custom `/eyes` page, add the `eyes_web` component (see Web options below).
 3. Set your Wi-Fi secrets.
 4. Flash.
@@ -103,7 +103,7 @@ That is all. The page is fetched from GitHub at build time and embedded. No loca
 
 ## YAML builder
 
-A multi-step browser builder lives in [`generator/`](generator/).  
+A multi-step browser builder lives at [https://91JJ.github.io/esphome-eyes-engine/generator/](https://91JJ.github.io/esphome-eyes-engine/generator/).  
 Look → Display → Board → Pins → YAML.  
 It outputs the same compact config.
 

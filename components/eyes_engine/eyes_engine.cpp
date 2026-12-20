@@ -33,6 +33,18 @@ const char *EyesEngine::MOTION_NAMES[] = {
     "crazy", "slow_drift", "orbit", "pulse",
 };
 
+void EyesSelect::control(const std::string &value) {
+  this->publish_state(value);
+  if (this->parent_ != nullptr) this->parent_->on_select(this->kind_, value);
+}
+
+void EyesEngine::on_select(const char *kind, const std::string &value) {
+  if (strcmp(kind, "style") == 0) this->set_style_by_name(value);
+  else if (strcmp(kind, "color") == 0) this->set_color_by_name(value);
+  else if (strcmp(kind, "motion") == 0) this->set_motion_by_name(value);
+  else if (strcmp(kind, "count") == 0) this->set_eye_count(value == "2" ? 2 : 1);
+}
+
 void EyesEngine::setup() {
   ESP_LOGI(TAG, "Eyes Engine setup complete");
   this->last_update_ = millis();

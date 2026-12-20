@@ -14,17 +14,36 @@
     button:hover { background: #1d4ed8; }
     pre { background: #111; padding: 1rem; border-radius: 6px; overflow: auto; max-height: 480px; font-size: 0.8rem; }
     .warn { color: #fbbf24; font-size: 0.85rem; margin-top: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 10px; }
+    .card { background: #1a1a1a; border-radius: 10px; padding: 8px; text-align: center; cursor: pointer; border: 2px solid #333; }
+    .card:hover, .card.active { border-color: #4af; background: #222; }
+    .preview { width: 80px; height: 80px; margin: 0 auto 4px; border-radius: 50%; position: relative; background: #0a0a0c; overflow: hidden; }
+    .sclera { position: absolute; inset: 5px; border-radius: 50%; background: #f5f2ec; }
+    .iris { position: absolute; border-radius: 50%; }
+    .pupil { position: absolute; border-radius: 50%; background: #08080a; }
+    .label { font-size: 11px; }
   </style>
 </head>
 <body>
   <h1>ESPHome Eyes Engine – YAML Generator</h1>
-  <p>Select your hardware and preferences. A ready-to-flash YAML is generated below.</p>
+  <p>Pick a starting eye and your board. YAML is generated below.</p>
 
   <div class="step">
-    <label>ESPHome version</label>
-    <select id="version">
-      <option value="2026.3">2026.3.0 and later (recommended)</option>
-      <option value="2026.1">2026.1.0 – 2026.2.x</option>
+    <label>Starting eye (click a card)</label>
+    <div class="grid" id="grid"></div>
+    <input type="hidden" id="style" value="defaultEye">
+
+    <label>Starting colour</label>
+    <select id="color">
+      <option>brown</option><option>blue</option><option>green</option><option>hazel</option>
+      <option>red</option><option>yellow</option><option>purple</option><option>cyan</option>
+      <option>white</option><option>black</option><option>orange</option>
+    </select>
+
+    <label>Eye count</label>
+    <select id="count">
+      <option value="1">Single</option>
+      <option value="2">Dual</option>
     </select>
 
     <label>Board</label>
@@ -34,34 +53,10 @@
       <option value="esp32-s3-devkitc-1">ESP32-S3 DevKit</option>
     </select>
 
-    <label>Display</label>
-    <select id="display">
-      <option value="gc9a01">240×240 GC9A01A round (default)</option>
-    </select>
-
-    <label>Eye count</label>
-    <select id="count">
-      <option value="1">Single</option>
-      <option value="2">Dual (software)</option>
-    </select>
-
-    <label>Starting style</label>
-    <select id="style">
-      <option>defaultEye</option>
-      <option>animeEye</option>
-      <option>catEye</option>
-      <option>robotEye</option>
-      <option>flamingEye</option>
-      <option>homerEye</option>
-      <option>vaderEye</option>
-    </select>
-
-    <label>Starting colour</label>
-    <select id="color">
-      <option>brown</option>
-      <option>blue</option>
-      <option>green</option>
-      <option>red</option>
+    <label>Include /eyes page</label>
+    <select id="full">
+      <option value="no">No (lightweight portal only)</option>
+      <option value="yes">Yes (eyes_web)</option>
     </select>
 
     <button onclick="generate()">Generate YAML</button>
@@ -71,18 +66,117 @@
 
   <p class="warn">
     ⚠️ Electronics: power the GC9A01A from 3V3, common ground, verify pins before powering on.<br>
-    Default pins (AZ-Delivery + GC9A01A): SCL=GPIO18, SDA=GPIO23, CS=GPIO5, DC=GPIO16, RST=GPIO17.<br>
-    Place eyes.html next to the YAML.
+    Default pins (AZ-Delivery + GC9A01A): SCL=GPIO18, SDA=GPIO23, CS=GPIO5, DC=GPIO16, RST=GPIO17.
   </p>
 
   <script>
+    const styles = [
+      {id:"defaultEye", name:"Default", iris:"#966428"},
+      {id:"animeEye", name:"Anime", iris:"#50a0dc"},
+      {id:"catEye", name:"Cat", iris:"#c88c3c", slit:true},
+      {id:"doeEye", name:"Doe", iris:"#b47850"},
+      {id:"doomEye", name:"Doom", iris:"#b41414"},
+      {id:"doomSpiral", name:"Doom Spiral", iris:"#a028b4"},
+      {id:"dragonEye", name:"Dragon", iris:"#28b43c", slit:true},
+      {id:"goatEye", name:"Goat", iris:"#c8b43c"},
+      {id:"snakeEye", name:"Snake", iris:"#28a028", slit:true},
+      {id:"robotEye", name:"Robot", iris:"#00c8ff", robot:true},
+      {id:"scannerEye", name:"Scanner", iris:"#00b4ff", robot:true},
+      {id:"flamingEye", name:"Flaming", iris:"#dc5014", noSclera:true},
+      {id:"skullEye", name:"Skull", iris:"#c8c8c8", sclera:"#1e1e1e"},
+      {id:"terminatorEye", name:"Terminator", iris:"#c81414"},
+      {id:"minionEye", name:"Minion", iris:"#2828c8"},
+      {id:"cyberEye", name:"Cyber", iris:"#00b4ff", noSclera:true},
+      {id:"pumpkinEye", name:"Pumpkin", iris:"#dc6414"},
+      {id:"spiralEye", name:"Spiral", iris:"#a028b4"},
+      {id:"heartEye", name:"Heart", iris:"#dc2850", noSclera:true},
+      {id:"angryEye", name:"Angry", iris:"#c82828"},
+      {id:"happyEye", name:"Happy", iris:"#50c864"},
+      {id:"loveEye", name:"Love", iris:"#dc2850"},
+      {id:"sadEye", name:"Sad", iris:"#5064b4"},
+      {id:"sleepyEye", name:"Sleepy", iris:"#78788c"},
+      {id:"winkEye", name:"Wink", iris:"#966428"},
+      {id:"homerEye", name:"Homer", iris:"#141414", sclera:"#ffdc64"},
+      {id:"kennyEye", name:"Kenny", iris:"#1e1e1e", noSclera:true},
+      {id:"vaderEye", name:"Vader", iris:"#b41414", noSclera:true},
+      {id:"shrekEye", name:"Shrek", iris:"#50a03c"},
+      {id:"wallEEye", name:"Wall-E", iris:"#508cc8", noSclera:true},
+      {id:"grinchEye", name:"Grinch", iris:"#28b428"},
+      {id:"lanternEye", name:"Lantern", iris:"#00ff50", noSclera:true},
+      {id:"fishEye", name:"Fish", iris:"#5090c0"},
+      {id:"frogEye", name:"Frog", iris:"#3cc850"},
+      {id:"owlEye", name:"Owl", iris:"#b48c3c"},
+      {id:"hypnoEye", name:"Hypno", iris:"#a028b4"},
+      {id:"pulseEye", name:"Pulse", iris:"#b43cc8"},
+      {id:"rainbowEye", name:"Rainbow", iris:"#ff40c0"},
+      {id:"noScleraEye", name:"No Sclera", iris:"#141414", noSclera:true},
+      {id:"flatEye", name:"Flat", iris:"#00b4a0", noSclera:true},
+      {id:"glossyEye", name:"Glossy", iris:"#2878c8"},
+      {id:"toonEye", name:"Toon", iris:"#60a0e0"},
+      {id:"m4Hazel", name:"M4 Hazel", iris:"#a07840"},
+    ];
+
+    function makePreview(s) {
+      const p = document.createElement("div");
+      p.className = "preview";
+      if (!s.noSclera && !s.robot) {
+        const scl = document.createElement("div");
+        scl.className = "sclera";
+        if (s.sclera) scl.style.background = s.sclera;
+        p.appendChild(scl);
+      }
+      const size = 48;
+      const iris = document.createElement("div");
+      iris.className = "iris";
+      iris.style.width = iris.style.height = size + "%";
+      iris.style.left = iris.style.top = (50 - size/2) + "%";
+      iris.style.background = s.iris;
+      p.appendChild(iris);
+      if (!s.robot) {
+        const pup = document.createElement("div");
+        pup.className = "pupil";
+        if (s.slit) { pup.style.width = "10%"; pup.style.height = "55%"; pup.style.left = "45%"; pup.style.top = "22%"; pup.style.borderRadius = "2px"; }
+        else { pup.style.width = pup.style.height = "32%"; pup.style.left = pup.style.top = "34%"; }
+        iris.appendChild(pup);
+      }
+      if (s.robot) {
+        const box = document.createElement("div");
+        box.style.position = "absolute"; box.style.width = "70%"; box.style.height = "48%";
+        box.style.left = "15%"; box.style.top = "26%"; box.style.background = s.iris; box.style.borderRadius = "6px";
+        p.appendChild(box);
+      }
+      return p;
+    }
+
+    const grid = document.getElementById("grid");
+    styles.forEach(s => {
+      const card = document.createElement("div");
+      card.className = "card" + (s.id === "defaultEye" ? " active" : "");
+      card.dataset.id = s.id;
+      card.appendChild(makePreview(s));
+      const lab = document.createElement("div");
+      lab.className = "label";
+      lab.textContent = s.name;
+      card.appendChild(lab);
+      card.onclick = () => {
+        document.querySelectorAll(".card").forEach(c => c.classList.remove("active"));
+        card.classList.add("active");
+        document.getElementById("style").value = s.id;
+      };
+      grid.appendChild(card);
+    });
+
     function generate() {
       const board = document.getElementById('board').value;
       const count = document.getElementById('count').value;
       const style = document.getElementById('style').value;
       const color = document.getElementById('color').value;
+      const full = document.getElementById('full').value === 'yes';
 
-      const yaml = `# ESPHome Eyes Engine – generated\n# Board: ${board}\n# Display: GC9A01A 240x240\n# Eye count: ${count}\n\nsubstitutions:\n  device_name: eyes\n  friendly_name: Eyes\n\nesphome:\n  name: \${device_name}\n  friendly_name: \${friendly_name}\n\nesp32:\n  board: ${board}\n  framework:\n    type: arduino\n\nwifi:\n  ssid: !secret wifi_ssid\n  password: !secret wifi_password\n  ap:\n    ssid: \${device_name}\n    password: !secret fallback_password\n\napi:\nota:\n  platform: esphome\n\nlogger:\n  level: INFO\n\nexternal_components:\n  - source: github://91JJ/esphome-eyes-engine@main\n    components: [eyes_engine]\n  - source: github://sylphrena0/esphome-custom-web-server@8ed5732cfe46aecbaee490e3a7dbac97545b18d2\n    components: [custom_web_server]\n\nweb_server:\n  port: 80\n  version: 3\n\ncustom_web_server:\n  - path: /eyes\n    html: eyes.html\n\nspi:\n  - id: eye_spi\n    clk_pin: GPIO18\n    mosi_pin: GPIO23\n\ndisplay:\n  - platform: mipi_spi\n    id: eye_display\n    model: GC9A01A\n    spi_id: eye_spi\n    cs_pin: GPIO5\n    dc_pin: GPIO16\n    reset_pin: GPIO17\n    invert_colors: true\n    color_order: bgr\n    data_rate: 20MHz\n    spi_mode: MODE3\n    dimensions:\n      width: 240\n      height: 240\n\neyes_engine:\n  id: eyes\n  display_id: eye_display\n  style: ${style}\n  color: ${color}\n  motion: wander\n  eye_count: ${count}\n  update_interval: 25ms\n`;
+      const components = full ? "[eyes_engine, eyes_web]" : "[eyes_engine]";
+      const eyesWeb = full ? "\neyes_web:\n" : "";
+
+      const yaml = `# ESPHome Eyes Engine – generated\n# Board: ${board}\n# Display: GC9A01A 240x240\n# Starting style: ${style}\n\nsubstitutions:\n  device_name: eyes\n  friendly_name: Eyes\n\nesphome:\n  name: \${device_name}\n  friendly_name: \${friendly_name}\n\nesp32:\n  board: ${board}\n  framework:\n    type: arduino\n\nwifi:\n  ssid: !secret wifi_ssid\n  password: !secret wifi_password\n  ap:\n    ssid: \${device_name}\n    password: !secret fallback_password\n\napi:\nota:\n  platform: esphome\n\nlogger:\n  level: INFO\n\nexternal_components:\n  - source: github://91JJ/esphome-eyes-engine@main\n    components: ${components}\n\nweb_server:\n  port: 80\n  version: 3\n${eyesWeb}\nspi:\n  - id: eye_spi\n    clk_pin: GPIO18\n    mosi_pin: GPIO23\n\ndisplay:\n  - platform: mipi_spi\n    id: eye_display\n    model: GC9A01A\n    spi_id: eye_spi\n    cs_pin: GPIO5\n    dc_pin: GPIO16\n    reset_pin: GPIO17\n    invert_colors: true\n    color_order: bgr\n    data_rate: 20MHz\n    spi_mode: MODE3\n    dimensions:\n      width: 240\n      height: 240\n    update_interval: 25ms\n    lambda: |-\n      id(eyes).draw(it);\n\neyes_engine:\n  id: eyes\n  display_id: eye_display\n  style: ${style}\n  color: ${color}\n  motion: wander\n  eye_count: ${count}\n  update_interval: 25ms\n`;
 
       document.getElementById('output').textContent = yaml;
     }

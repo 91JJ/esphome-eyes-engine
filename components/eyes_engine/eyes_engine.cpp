@@ -63,19 +63,20 @@ void EyesEngine::on_select(const char *kind, const std::string &value) {
   else if (strcmp(kind, "count") == 0) this->set_eye_count(value == "2" ? 2 : 1);
 }
 
-
-
 void EyesEngine::setup() {
   ESP_LOGI(TAG, "Eyes Engine setup complete");
   this->last_update_ = millis();
   this->blink_timer_ = millis() + 1800 + (esp_random() % 1200);
+  this->lid_current_ = 0.0f;
+  this->lid_target_ = 0.0f;
+  this->blink_state_ = 0;  // 0=idle, 1=closing, 2=closed, 3=opening
 }
 
 void EyesEngine::loop() {
+  // Animation only – drawing happens in the display lambda via draw()
   uint32_t now = millis();
-  if (now - this->last_update_ >= this->update_interval_ms_) {
+  if (now - this->last_update_ >= 16) {  // ~60 Hz animation update
     this->update_animation_();
-    this->draw_frame_();
     this->last_update_ = now;
   }
 }
@@ -144,16 +145,41 @@ void EyesEngine::update_animation_() {
   this->phase_++;
 
   uint32_t now = millis();
-  // Blink logic
-  if (!this->blinking_ && now > this->blink_timer_) {
-    this->blinking_ = true;
-    this->lid_px_ = 45;
-    this->blink_timer_ = now + 100 + (esp_random() % 40);
-  } else if (this->blinking_ && now > this->blink_timer_) {
-    this->blinking_ = false;
-    this->lid_px_ = 0;
-    this->blink_timer_ = now + 1400 + (esp_random() % 2200);
+
+  // Smooth blink state machine
+  // blink_state_: 0=idle, 1=closing, 2=closed, 3=opening
+  if (this->blink_state_ == 0 && now > this->blink_timer_) {
+    this->blink_state_ = 1;  // start closing
+    this->blink_phase_start_ = now;
+  } else if (this->blink_state_ == 1) {
+    uint32_t elapsed = now - this->blink_phase_start_;
+    if (elapsed < 80) {
+      this->lid_target_ = (elapsed / 80.0f) * 48.0f;  // close in ~80ms
+    } else {
+      this->blink_state_ = 2;
+      this->blink_phase_start_ = now;
+      this->lid_target_ = 48.0f;
+    }
+  } else if (this->blink_state_ == 2) {
+    uint32_t elapsed = now - this->blink_phase_start_;
+    if (elapsed > 60) {  // hold closed ~60ms
+      this->blink_state_ = 3;
+      this->blink_phase_start_ = now;
+    }
+  } else if (this->blink_state_ == 3) {
+    uint32_t elapsed = now - this->blink_phase_start_;
+    if (elapsed < 100) {
+      this->lid_target_ = 48.0f - (elapsed / 100.0f) * 48.0f;  // open in ~100ms
+    } else {
+      this->blink_state_ = 0;
+      this->lid_target_ = 0.0f;
+      this->blink_timer_ = now + 1400 + (esp_random() % 2200);
+    }
   }
+
+  // Smooth lid lerp
+  this->lid_current_ += (this->lid_target_ - this->lid_current_) * 0.35f;
+  this->lid_px_ = static_cast<int>(this->lid_current_ + 0.5f);
 
   // Target gaze based on motion mode
   float target_x = 0.0f;
@@ -176,7 +202,6 @@ void EyesEngine::update_animation_() {
       target_y = sinf(this->phase_ * 0.08f) * 20.0f;
       break;
     case EyeMotion::PULSE:
-      // Gaze stays near centre; size handled in draw
       break;
     case EyeMotion::WANDER:
     default:
@@ -189,12 +214,11 @@ void EyesEngine::update_animation_() {
   }
 
   // Smooth ease towards target
-  this->gaze_x_f_ += (target_x - this->gaze_x_f_) * 0.14f;
-  this->gaze_y_f_ += (target_y - this->gaze_y_f_) * 0.14f;
+  this->gaze_x_f_ += (target_x - this->gaze_x_f_) * 0.18f;
+  this->gaze_y_f_ += (target_y - this->gaze_y_f_) * 0.18f;
   this->gaze_x_ = static_cast<int>(this->gaze_x_f_);
   this->gaze_y_ = static_cast<int>(this->gaze_y_f_);
 }
-
 
 void EyesEngine::draw(display::Display &it) {
   this->display_ = &it;
@@ -227,7 +251,8 @@ void EyesEngine::draw_frame_() {
 void EyesEngine::apply_style_overrides_(int &iris_r, Color &sclera, Color &iris, Color &pupil,
                                         bool &draw_sclera, bool &slit, bool &h_slit, bool &spiral,
                                         bool &robot, bool &scanner, bool &flaming, bool &heart,
-                                        bool &wink, float &height_scale) {
+                                        bool &wink, float &height_scale, bool &extra_highlight,
+                                        bool &spike, bool &toon_outline, bool &glow) {
   // Start with selected colour
   const auto &c = COLORS[this->color_index_];
   iris = Color(c.r, c.g, c.b);
@@ -297,6 +322,7 @@ void EyesEngine::apply_style_overrides_(int &iris_r, Color &sclera, Color &iris,
     case EyeStyle::CYBER:
       draw_sclera = false;
       iris = Color(0, 180, 255);
+      glow = true;
       break;
     case EyeStyle::PUMPKIN:
       iris = Color(220, 100, 20);
@@ -308,11 +334,16 @@ void EyesEngine::apply_style_overrides_(int &iris_r, Color &sclera, Color &iris,
       break;
     case EyeStyle::ANGRY:
       iris = Color(200, 40, 40);
-      height_scale = 0.65f;
+      height_scale = 0.62f;
+      slit = true;
+      break;
+    case EyeStyle::ANNOYED:
+      iris = Color(180, 80, 40);
+      height_scale = 0.70f;
       break;
     case EyeStyle::HAPPY:
       iris = Color(80, 200, 100);
-      height_scale = 0.85f;
+      height_scale = 0.88f;
       break;
     case EyeStyle::LOVE:
       heart = true;
@@ -320,14 +351,61 @@ void EyesEngine::apply_style_overrides_(int &iris_r, Color &sclera, Color &iris,
       break;
     case EyeStyle::SAD:
       iris = Color(80, 100, 180);
-      height_scale = 0.75f;
+      height_scale = 0.72f;
       break;
     case EyeStyle::SLEEPY:
-      height_scale = 0.5f;
+      height_scale = 0.48f;
       iris = Color(120, 120, 140);
       break;
     case EyeStyle::WINK:
       wink = true;
+      break;
+    case EyeStyle::AWE:
+      iris_r = iris_r * 125 / 100;
+      height_scale = 1.10f;
+      extra_highlight = true;
+      break;
+    case EyeStyle::DAZED:
+      spiral = true;
+      iris = Color(140, 100, 180);
+      height_scale = 0.90f;
+      break;
+    case EyeStyle::FURIOUS:
+      iris = Color(220, 30, 30);
+      height_scale = 0.52f;
+      slit = true;
+      break;
+    case EyeStyle::GLEE:
+      iris = Color(255, 180, 40);
+      height_scale = 0.92f;
+      extra_highlight = true;
+      break;
+    case EyeStyle::SCARED:
+      iris_r = iris_r * 130 / 100;
+      height_scale = 1.15f;
+      pupil = Color(20, 20, 20);
+      break;
+    case EyeStyle::SQUINT:
+      height_scale = 0.42f;
+      iris = Color(160, 120, 60);
+      break;
+    case EyeStyle::STARSTRUCK:
+      extra_highlight = true;
+      iris = Color(220, 200, 255);
+      iris_r = iris_r * 115 / 100;
+      break;
+    case EyeStyle::SURPRISED:
+      iris_r = iris_r * 128 / 100;
+      height_scale = 1.12f;
+      pupil = Color(10, 10, 10);
+      break;
+    case EyeStyle::SUSPICIOUS:
+      height_scale = 0.58f;
+      iris = Color(100, 80, 140);
+      break;
+    case EyeStyle::WORRIED:
+      height_scale = 0.68f;
+      iris = Color(100, 140, 180);
       break;
     case EyeStyle::RAINBOW:
       {
@@ -348,6 +426,8 @@ void EyesEngine::apply_style_overrides_(int &iris_r, Color &sclera, Color &iris,
       break;
     case EyeStyle::GLOSSY:
       iris = Color(40, 120, 200);
+      extra_highlight = true;
+      glow = true;
       break;
     case EyeStyle::FROG:
       iris = Color(40, 180, 40);
@@ -364,9 +444,9 @@ void EyesEngine::apply_style_overrides_(int &iris_r, Color &sclera, Color &iris,
     case EyeStyle::PULSE:
       break;
     case EyeStyle::HOMER:
-      sclera = Color(255, 220, 100);   // yellow skin
+      sclera = Color(255, 220, 100);
       iris = Color(20, 20, 20);
-      iris_r = iris_r * 55 / 100;      // small pupils
+      iris_r = iris_r * 55 / 100;
       break;
     case EyeStyle::KENNY:
       draw_sclera = false;
@@ -378,7 +458,7 @@ void EyesEngine::apply_style_overrides_(int &iris_r, Color &sclera, Color &iris,
       pupil = Color(255, 0, 0);
       break;
     case EyeStyle::SHREK:
-      sclera = Color(180, 220, 80);    // green skin tone
+      sclera = Color(180, 220, 80);
       iris = Color(80, 140, 40);
       iris_r = iris_r * 110 / 100;
       break;
@@ -386,6 +466,59 @@ void EyesEngine::apply_style_overrides_(int &iris_r, Color &sclera, Color &iris,
       draw_sclera = false;
       iris = Color(60, 100, 180);
       iris_r = iris_r * 120 / 100;
+      break;
+    case EyeStyle::GRINCH:
+      iris = Color(40, 180, 40);
+      height_scale = 0.55f;
+      sclera = Color(20, 60, 20);
+      break;
+    case EyeStyle::LANTERN:
+      flaming = true;
+      iris = Color(255, 140, 20);
+      draw_sclera = false;
+      glow = true;
+      break;
+    case EyeStyle::FISH:
+      iris = Color(80, 160, 200);
+      iris_r = iris_r * 90 / 100;
+      height_scale = 0.75f;
+      break;
+    case EyeStyle::FUZZ:
+      iris = Color(160, 160, 160);
+      extra_highlight = true;
+      break;
+    case EyeStyle::NAUGA:
+      iris = Color(200, 80, 40);
+      iris_r = iris_r * 70 / 100;
+      break;
+    case EyeStyle::NEWT:
+      iris = Color(60, 180, 80);
+      slit = true;
+      iris_r = iris_r * 85 / 100;
+      break;
+    case EyeStyle::REFLECT:
+      extra_highlight = true;
+      glow = true;
+      iris = Color(180, 200, 220);
+      break;
+    case EyeStyle::SPIKE:
+      spike = true;
+      iris = Color(200, 40, 40);
+      draw_sclera = false;
+      break;
+    case EyeStyle::TOON:
+      toon_outline = true;
+      iris = Color(40, 80, 200);
+      iris_r = iris_r * 110 / 100;
+      break;
+    case EyeStyle::BIG_BLUE:
+      iris = Color(40, 80, 220);
+      iris_r = iris_r * 140 / 100;
+      break;
+    case EyeStyle::M4_HAZEL:
+      iris = Color(180, 140, 60);
+      iris_r = iris_r * 105 / 100;
+      extra_highlight = true;
       break;
     default:
       break;
@@ -415,9 +548,14 @@ void EyesEngine::draw_eye_(int cx, int cy, int radius, bool is_left) {
   bool heart = false;
   bool wink = false;
   float height_scale = 1.0f;
+  bool extra_highlight = false;
+  bool spike = false;
+  bool toon_outline = false;
+  bool glow = false;
 
   this->apply_style_overrides_(iris_r, sclera, iris, pupil, draw_sclera, slit, h_slit,
-                               spiral, robot, scanner, flaming, heart, wink, height_scale);
+                               spiral, robot, scanner, flaming, heart, wink, height_scale,
+                               extra_highlight, spike, toon_outline, glow);
 
   int gx = this->gaze_x_;
   int gy = this->gaze_y_;
@@ -428,28 +566,24 @@ void EyesEngine::draw_eye_(int cx, int cy, int radius, bool is_left) {
     it.filled_circle(cx, cy, radius, sclera);
   }
 
-  // Apply height scale (for angry / happy / sleepy etc.) by drawing a slightly squashed iris later
   int draw_iris_r = iris_r;
-  if (height_scale < 0.99f) {
+  if (height_scale < 0.99f || height_scale > 1.01f) {
     draw_iris_r = static_cast<int>(iris_r * height_scale);
   }
 
   const int ix = cx + gx;
   const int iy = cy + gy;
 
-  // Wink: force heavy lid on this eye
   bool do_wink = wink && is_left;
 
   // Iris / special shapes
   if (heart) {
-    // Simple heart approximation using two circles + triangle-like bottom
     int hr = iris_r * 70 / 100;
     it.filled_circle(ix - hr / 2, iy - hr / 3, hr / 2, iris);
     it.filled_circle(ix + hr / 2, iy - hr / 3, hr / 2, iris);
     it.filled_triangle(ix - hr, iy, ix + hr, iy, ix, iy + hr, iris);
   } else if (spiral) {
     it.filled_circle(ix, iy, iris_r, iris);
-    // Spiral lines
     for (int i = 0; i < 12; i++) {
       float a = i * 0.52f + this->phase_ * 0.04f;
       int r1 = iris_r * (20 + i * 5) / 100;
@@ -476,26 +610,39 @@ void EyesEngine::draw_eye_(int cx, int cy, int radius, bool is_left) {
       int fy = iy + static_cast<int>(sinf(ang) * (iris_r + 5));
       it.filled_circle(fx, fy, 3, Color(255, 120, 0));
     }
+  } else if (spike) {
+    it.filled_circle(ix, iy, iris_r - 2, iris);
+    for (int a = 0; a < 8; a++) {
+      float ang = a * 0.785f + this->phase_ * 0.02f;
+      int sx = ix + static_cast<int>(cosf(ang) * (iris_r + 4));
+      int sy = iy + static_cast<int>(sinf(ang) * (iris_r + 4));
+      it.filled_circle(sx, sy, 4, Color(255, 60, 20));
+    }
   } else if (this->style_ == EyeStyle::KENNY) {
-    // Orange hood rings + dark eyes
     it.circle(cx, cy, radius - 2, Color(255, 140, 0));
     it.circle(cx, cy, radius - 6, Color(255, 100, 0));
     it.filled_circle(ix, iy, iris_r * 70 / 100, Color(10, 10, 10));
-    it.filled_circle(ix - 4, iy - 3, 3, Color(255, 255, 255));  // tiny highlight
+    it.filled_circle(ix - 4, iy - 3, 3, Color(255, 255, 255));
   } else if (this->style_ == EyeStyle::VADER) {
-    // Dark mask with glowing red lenses
     it.filled_circle(ix, iy, iris_r, Color(20, 0, 0));
     it.filled_circle(ix, iy, iris_r * 55 / 100, Color(255, 0, 0));
     it.filled_circle(ix, iy, iris_r * 25 / 100, Color(255, 80, 80));
     it.circle(cx, cy, radius - 1, Color(40, 40, 40));
   } else if (this->style_ == EyeStyle::WALLE) {
-    // Binocular / camera lens look
     it.filled_circle(ix, iy, iris_r, Color(40, 60, 100));
     it.circle(ix, iy, iris_r - 2, Color(180, 200, 220));
     it.filled_circle(ix, iy, iris_r * 40 / 100, Color(200, 220, 255));
     it.filled_circle(ix - iris_r / 4, iy - iris_r / 4, iris_r / 8, Color(255, 255, 255));
   } else {
+    if (glow) {
+      it.filled_circle(ix, iy, draw_iris_r + 6, Color(iris.r / 3, iris.g / 3, iris.b / 3));
+    }
     it.filled_circle(ix, iy, draw_iris_r, iris);
+
+    if (toon_outline) {
+      it.circle(ix, iy, draw_iris_r + 1, Color(0, 0, 0));
+      it.circle(ix, iy, draw_iris_r + 2, Color(255, 255, 255));
+    }
 
     if (slit) {
       it.filled_rectangle(ix - 3, iy - draw_iris_r + 5, 6, draw_iris_r * 2 - 10, pupil);
@@ -505,16 +652,26 @@ void EyesEngine::draw_eye_(int cx, int cy, int radius, bool is_left) {
       it.filled_circle(ix, iy, draw_iris_r * 38 / 100, pupil);
       // Specular highlight
       it.filled_circle(ix - draw_iris_r / 5, iy - draw_iris_r / 5, draw_iris_r / 9, Color(255, 255, 255));
+      if (extra_highlight) {
+        it.filled_circle(ix - draw_iris_r / 4, iy - draw_iris_r / 3, draw_iris_r / 12, Color(255, 255, 255));
+        it.filled_circle(ix + draw_iris_r / 6, iy - draw_iris_r / 6, draw_iris_r / 14, Color(255, 255, 255));
+      }
     }
   }
 
-  // Simple lid overdraw for blink or wink
+  // Smooth lid overdraw
   int lid = this->lid_px_;
   if (do_wink) lid = 50;
   if (lid > 0) {
     int lid_h = lid * radius / 55;
+    // Soft top and bottom lids
     it.filled_rectangle(cx - radius - 2, cy - radius - 2, radius * 2 + 4, lid_h + 2, Color(0, 0, 0));
     it.filled_rectangle(cx - radius - 2, cy + radius - lid_h, radius * 2 + 4, lid_h + 2, Color(0, 0, 0));
+    // Slight curve approximation with smaller rects
+    if (lid_h > 4) {
+      it.filled_rectangle(cx - radius / 2, cy - radius - 1, radius, lid_h / 2, Color(0, 0, 0));
+      it.filled_rectangle(cx - radius / 2, cy + radius - lid_h / 2, radius, lid_h / 2, Color(0, 0, 0));
+    }
   }
 }
 

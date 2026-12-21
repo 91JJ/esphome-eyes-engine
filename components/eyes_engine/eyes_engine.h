@@ -85,7 +85,8 @@ class EyesEngine : public Component {
   void apply_style_overrides_(int &iris_r, Color &sclera, Color &iris, Color &pupil,
                               bool &draw_sclera, bool &slit, bool &h_slit, bool &spiral,
                               bool &robot, bool &scanner, bool &flaming, bool &heart,
-                              bool &wink, float &height_scale);
+                              bool &wink, float &height_scale, bool &extra_highlight,
+                              bool &spike, bool &toon_outline, bool &glow);
 
   display::Display *display_{nullptr};
   EyeStyle style_{EyeStyle::STYLE_DEFAULT};
@@ -97,10 +98,14 @@ class EyesEngine : public Component {
   int lid_px_{0};
   float gaze_x_f_{0.0f};
   float gaze_y_f_{0.0f};
+  float lid_current_{0.0f};
+  float lid_target_{0.0f};
   uint32_t last_update_{0};
   uint32_t update_interval_ms_{25};
   uint32_t phase_{0};
   uint32_t blink_timer_{0};
+  uint32_t blink_phase_start_{0};
+  uint8_t blink_state_{0};  // 0=idle, 1=closing, 2=closed, 3=opening
   bool blinking_{false};
 
   static const EyeColor COLORS[];

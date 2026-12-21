@@ -12,6 +12,15 @@ The component draws everything. Your YAML only sets the hardware and a starting 
 - Four selects (eye_style, eye_color, eye_motion, eye_count) that appear automatically in the ESPHome web portal
 - Optional `/eyes` page for a simple visual selector
 
+## Latest changes (v2026.12.21)
+
+- **Smooth blinks**: state machine with timed close/hold/open phases and float lerp. No more abrupt lid jumps.
+- **No double-draw**: animation runs in `loop()`; drawing happens only from the display lambda. Cleaner timing on GC9A01.
+- **More distinct styles**: annoyed, awe, dazed, furious, glee, scared, squint, starstruck, surprised, suspicious, worried, grinch, lantern, fish, fuzz, nauga, newt, reflect, spike, toon, bigBlue, m4Hazel and others now have unique size, height, slit, glow, highlight or outline treatment.
+- Stronger gaze easing.
+
+Previous release: [v2026.12.20](https://github.com/91JJ/esphome-eyes-engine/releases/tag/v2026.12.20)
+
 ## Visual examples
 
 These are illustrative previews. The real eyes are drawn procedurally in C++ on the device (circles, slits, rings, highlights). The look is close but not a pixel-perfect screenshot.

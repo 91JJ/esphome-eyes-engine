@@ -2,58 +2,42 @@
 
 Smooth animated eyes for ESPHome, written in C++ so they stay fluid even with many styles.
 
-The component draws everything. Your YAML only sets the hardware and a starting look. After flashing you can change style, colour, emotion, motion and eye count from the web portal or Home Assistant.
+The component draws everything. Your YAML only sets the hardware and a starting look. After flashing you can change style, colour, emotion, motion, layout and eye count from the web portal or Home Assistant.
 
 ## What you get
 
-- 60 eye styles (default, anime, cat, robot, flaming, Homer, Kenny, Vader, Shrek, Wall-E and more)
+- 60 eye styles plus a ghostface face layout
 - Emotion system (Off / Auto + 16 emotions) with fade blend, symbol overlays (`><`, heart, star, X, spiral) and animated tears
 - Smooth gaze, randomised blinks, height scaling and wink
 - MANUAL motion mode for external gaze control
-- Single or dual eyes on one display (optional second display pointer supported)
-- Five selects (eye_style, eye_color, eye_emotion, eye_motion, eye_count) that appear automatically in the ESPHome web portal
-- Optional `/eyes` page for a simple visual selector
+- Single display (one or two eyes) or **dual independent GC9A01 displays**
+- Layout select: `eyes` or `face` (simple Ghostface-style mask + mouth)
+- Six selects that appear automatically in the ESPHome web portal
+- Optional `/eyes` page and a browser **Eyes Studio** preview
 
-## Latest changes (v2026.12.28)
+## Latest changes (v2026.12.28+)
 
-- **Emotion system**: new `emotion` select with simple fade-in blend.
-- **Symbol overlays**: `><` (joy), heart, star, X, spiral drawn over the iris when the matching emotion is active.
-- **Tear drops**: animated tears for the Crying emotion.
-- **MANUAL motion mode**: external control of gaze via `set_manual_gaze()`.
-- Existing 60 styles, smooth blink state machine, and gaze easing are fully preserved.
-- `/eyes` web page updated with Emotion dropdown.
-- Component now auto-creates the `eye_emotion` select.
+- Dual independent display support (`display_id_right`)
+- Layout select (`eye_layout`: eyes / face)
+- Eyes Studio live canvas preview with drag-to-gaze and YAML export
+- Dual-screen example YAML
+- Emotion system, symbol overlays, tears, MANUAL gaze (from prior release)
 
-Previous release: [v2026.12.21](https://github.com/91JJ/esphome-eyes-engine/releases/tag/v2026.12.21)
-
-## Visual examples
-
-These are illustrative previews. The real eyes are drawn procedurally in C++ on the device (circles, slits, rings, highlights). The look is close but not a pixel-perfect screenshot.
-
-| Default | Cat | Robot |
-|---------|-----|-------|
-| ![default](docs/images/default-eye.svg) | ![cat](docs/images/cat-eye.svg) | ![robot](docs/images/robot-eye.svg) |
-
-More styles (anime, flaming, skull, terminator, minion, pumpkin, heart, etc.) are included in the component.
+Previous release: [v2026.12.28](https://github.com/91JJ/esphome-eyes-engine/releases/tag/v2026.12.28)
 
 ## Quick start
 
-1. Copy the example YAML below (or use the [builder](https://91JJ.github.io/esphome-eyes-engine/generator/)).
-2. For the custom `/eyes` page, add the `eyes_web` component (see Web options below).
-3. Set your Wi-Fi secrets.
-4. Flash.
-5. Open the normal ESPHome web portal or `http://<ip>/eyes`.
+1. Use the [YAML builder](https://91JJ.github.io/esphome-eyes-engine/generator/) or the [Eyes Studio](https://91JJ.github.io/esphome-eyes-engine/generator/studio.html).
+2. For two physical displays, see the dual example below.
+3. Set your Wi-Fi secrets and flash.
+4. Open the ESPHome web portal or `http://<ip>/eyes`.
 
-### Short YAML example
+### Dual-display YAML (two GC9A01s)
 
 ```yaml
 external_components:
-  - source: github://91JJ/esphome-eyes-engine@v2026.12.28
+  - source: github://91JJ/esphome-eyes-engine@main
     components: [eyes_engine]
-
-web_server:
-  port: 80
-  version: 3
 
 spi:
   - id: eye_spi
@@ -62,7 +46,7 @@ spi:
 
 display:
   - platform: mipi_spi
-    id: eye_display
+    id: eye_left
     model: GC9A01A
     spi_id: eye_spi
     cs_pin: GPIO5
@@ -72,59 +56,55 @@ display:
     color_order: bgr
     data_rate: 20MHz
     spi_mode: MODE3
-    dimensions:
-      width: 240
-      height: 240
+    dimensions: { width: 240, height: 240 }
+
+  - platform: mipi_spi
+    id: eye_right
+    model: GC9A01A
+    spi_id: eye_spi
+    cs_pin: GPIO15
+    dc_pin: GPIO16
+    reset_pin: GPIO17
+    invert_colors: true
+    color_order: bgr
+    data_rate: 20MHz
+    spi_mode: MODE3
+    dimensions: { width: 240, height: 240 }
 
 eyes_engine:
   id: eyes
+  display_id: eye_left
+  display_id_right: eye_right
+  style: defaultEye
+  emotion: off
+  motion: wander
+  layout: eyes
+  eye_count: 1
+```
+
+Full file: [`examples/dual-gc9a01/eyes_dual.yaml`](examples/dual-gc9a01/eyes_dual.yaml)
+
+### Single-display YAML
+
+```yaml
+eyes_engine:
+  id: eyes
   display_id: eye_display
-  style: defaultEye          # starting style only
-  color: brown
+  style: defaultEye
   emotion: off
   motion: wander
   eye_count: 1
-  update_interval: 25ms
 ```
 
-The full ready-to-flash file (with board, pins and Wi-Fi) is in [`examples/quickstart/eyes.yaml`](examples/quickstart/eyes.yaml).  
-Default hardware is the AZ-Delivery ESP32 DevKit V4 + GC9A01A.
+## Eyes Studio (GitHub Pages)
 
-## Web options
+Live canvas preview, drag-to-gaze, style/emotion/layout controls, and YAML export:
 
-Choose one:
-
-| Option | What you get | YAML |
-|--------|--------------|------|
-| **Full** | Custom `/eyes` visual page (project’s own `eyes_web` component) | See below |
-| **Lightweight** (default) | Normal ESPHome web portal with the Style / Color / Emotion / Motion / Count selects | `web_server:` only |
-| **None** | No web UI at all | Omit `web_server` |
-
-The component always creates the selects, so even with **None** you can still control the eyes from Home Assistant.
-
-### Full option (custom `/eyes` page)
-
-Add `eyes_web` to the components list and the block:
-
-```yaml
-external_components:
-  - source: github://91JJ/esphome-eyes-engine@v2026.12.28
-    components: [eyes_engine, eyes_web]
-
-eyes_web:
-```
-
-That is all. The page is fetched from GitHub at build time and embedded. No local file needed.
-
-## YAML builder
-
-A multi-step browser builder lives at [https://91JJ.github.io/esphome-eyes-engine/generator/](https://91JJ.github.io/esphome-eyes-engine/generator/).  
-Look → Display → Board → Pins → YAML.  
-It outputs the same compact config.
+**https://91JJ.github.io/esphome-eyes-engine/generator/studio.html**
 
 ## Hardware notes
 
-Default wiring (AZ-Delivery + GC9A01A):
+Default single-display wiring (AZ-Delivery + GC9A01A):
 
 | Display | ESP32 |
 |---------|-------|
@@ -136,8 +116,9 @@ Default wiring (AZ-Delivery + GC9A01A):
 | VCC     | 3V3 |
 | GND     | GND |
 
-⚠️ Power the display from 3V3, common ground, double-check pins before powering on.  
-Full warnings and product link are in the example READMEs.
+For dual: add a second CS on GPIO15 (or any free pin). Share SCL/SDA/DC/RST. Power both from 3V3, common ground.
+
+⚠️ Power from 3V3, common ground, double-check pins before powering on.
 
 ## Adding your own eyes
 
@@ -146,13 +127,3 @@ See [CONTRIBUTING.md](docs/CONTRIBUTING.md).
 ## License
 
 MIT – see [LICENSE](LICENSE).
-
-## ⚠️ Electronics warning
-
-- Power the GC9A01A from the ESP32 **3V3** pin (or a regulated 3.3 V supply). Do not connect VCC to 5 V unless you have confirmed the module is 5 V tolerant.
-- Always connect a common ground between the ESP32 and the display.
-- Double-check SCL, SDA, CS, DC and RST before powering on. Wrong pins can leave the display blank or damage the module.
-- Do not power multiple high-current devices from the ESP32’s 3V3 regulator without checking the load. If anything gets hot, stop.
-- This is a hobby project. Use at your own risk. The authors are not responsible for damaged hardware.
-
-Full pinout and product link are in the example READMEs.

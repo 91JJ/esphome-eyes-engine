@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eyes Engine</title>
+  <style>
+    body { font-family: sans-serif; background: #111; color: #eee; margin: 1rem; }
+    h1 { font-size: 1.4rem; }
+    select, button { margin: 0.4rem 0; padding: 0.4rem; width: 100%; max-width: 280px; }
+    .note { color: #aaa; font-size: 0.85rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>ESPHome Eyes Engine</h1>
+  <p>Optional visual selector. Requires the device to be reachable and the template selects to exist.</p>
+
+  <label>Style<br>
+    <select id="style" onchange="setStyle(this.value)">
+      <option>defaultEye</option>
+      <option>animeEye</option>
+      <option>catEye</option>
+      <option>doeEye</option>
+      <option>doomEye</option>
+      <option>doomSpiral</option>
+      <option>dragonEye</option>
+      <option>goatEye</option>
+      <option>snakeEye</option>
+      <option>robotEye</option>
+      <option>scannerEye</option>
+      <option>flamingEye</option>
+      <option>skullEye</option>
+      <option>terminatorEye</option>
+      <option>minionEye</option>
+      <option>cyberEye</option>
+      <option>pumpkinEye</option>
+      <option>spiralEye</option>
+      <option>heartEye</option>
+      <option>angryEye</option>
+      <option>happyEye</option>
+      <option>loveEye</option>
+      <option>sadEye</option>
+      <option>sleepyEye</option>
+      <option>winkEye</option>
+      <option>rainbowEye</option>
+      <option>noScleraEye</option>
+      <option>flatEye</option>
+      <option>glossyEye</option>
+      <option>frogEye</option>
+      <option>owlEye</option>
+      <option>hypnoEye</option>
+      <option>pulseEye</option>
+    </select>
+  </label><br>
+
+  <label>Colour<br>
+    <select id="color" onchange="setColor(this.value)">
+      <option>brown</option><option>blue</option><option>green</option><option>hazel</option>
+      <option>red</option><option>yellow</option><option>purple</option><option>cyan</option>
+      <option>white</option><option>black</option><option>orange</option>
+    </select>
+  </label><br>
+
+  <label>Emotion<br>
+    <select id="emotion" onchange="setEmotion(this.value)">
+      <option>off</option><option>auto</option>
+      <option>joy</option><option>love</option><option>starstruck</option><option>ko</option>
+      <option>dizzy</option><option>cheerful</option><option>wink</option><option>sad</option>
+      <option>crying</option><option>angry</option><option>scared</option><option>excited</option>
+      <option>tired</option><option>suspicious</option><option>curious</option><option>shy</option>
+    </select>
+  </label><br>
+
+  <label>Motion<br>
+    <select id="motion" onchange="setMotion(this.value)">
+      <option>wander</option><option>static</option><option>blink_only</option>
+      <option>look_left</option><option>look_right</option><option>look_up</option><option>look_down</option>
+      <option>crazy</option><option>slow_drift</option><option>orbit</option><option>pulse</option>
+    </select>
+  </label><br>
+
+  <label>Count<br>
+    <select id="count" onchange="setCount(this.value)">
+      <option value="1">single</option>
+      <option value="2">dual</option>
+    </select>
+  </label>
+
+  <p class="note">
+    This page is optional. Serve it via custom_web_server or any static host.<br>
+    It expects the template select entities named similarly to the example YAML.<br>
+    ⚠️ Electronics warnings apply — see the example READMEs.
+  </p>
+
+  <script>
+    // Simple ESPHome web server API calls (adjust entity IDs if needed)
+    function post(entity, value) {
+      fetch('/select/' + entity + '/set?option=' + encodeURIComponent(value), { method: 'POST' })
+        .catch(() => console.log('API call failed – check entity name or connection'));
+    }
+    function setStyle(v)  { post('eye_style_select', v); }
+    function setColor(v)  { post('eye_color', v); }      // adjust to your entity id
+    function setEmotion(v){ post('eye_emotion', v); }
+    function setMotion(v) { post('eye_motion', v); }
+    function setCount(v)  { post('eye_count', v === '2' ? 'dual' : 'single'); }
+  </script>
+</body>
+</html>

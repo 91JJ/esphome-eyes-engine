@@ -1,23 +1,48 @@
-esphome:
-  name: eyes-dual
+# Two GC9A01 round displays on one SPI bus: a left and a right eye.
+# Edit it in the builder: https://91jj.github.io/esphome-eyes-engine/generator/
+# 2 displays · pair of eyes · AZ-Delivery ESP32 DevKit V4 · style: Default
+# Wiring: SCL→GPIO18, SDA→GPIO23, DC→GPIO16, RST→GPIO17, CS left→GPIO5, CS right→GPIO15, VCC→3V3, GND→GND
+# Both displays share SCL, SDA, DC and RST; only CS is separate.
+
+substitutions:
+  device_name: eyes-dual
   friendly_name: Eyes Dual
 
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+
 esp32:
-  board: esp32dev
+  board: az-delivery-devkit-v4
   framework:
     type: arduino
+
+logger:
+  level: INFO
+
+api:
+
+ota:
+  - platform: esphome
 
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  ap:
+    ssid: ${device_name}
+    password: !secret fallback_password
 
 web_server:
   port: 80
   version: 3
 
-logger:
-api:
-ota:
+external_components:
+  - source: github://91JJ/esphome-eyes-engine@main
+    components: [eyes_engine, eyes_web]
+
+# Control page at http://<device-ip>/eyes
+eyes_web:
+  path: /eyes
 
 spi:
   - id: eye_spi
@@ -30,7 +55,9 @@ display:
     model: GC9A01A
     spi_id: eye_spi
     cs_pin: GPIO5
-    dc_pin: GPIO16
+    dc_pin:
+      number: GPIO16
+      allow_other_uses: true  # shared by both displays
     reset_pin: GPIO17
     invert_colors: true
     color_order: bgr
@@ -39,14 +66,19 @@ display:
     dimensions:
       width: 240
       height: 240
+    update_interval: 25ms
+    lambda: |-
+      id(eyes).draw(it, 0);
 
   - platform: mipi_spi
     id: eye_right
     model: GC9A01A
     spi_id: eye_spi
     cs_pin: GPIO15
-    dc_pin: GPIO16
-    reset_pin: GPIO17
+    dc_pin:
+      number: GPIO16
+      allow_other_uses: true  # shared by both displays
+    # no reset_pin: the left display resets both panels once at boot
     invert_colors: true
     color_order: bgr
     data_rate: 20MHz
@@ -54,19 +86,16 @@ display:
     dimensions:
       width: 240
       height: 240
-
-external_components:
-  - source: github://91JJ/esphome-eyes-engine@main
-    components: [eyes_engine]
+    update_interval: 25ms
+    lambda: |-
+      id(eyes).draw(it, 1);
 
 eyes_engine:
   id: eyes
   display_id: eye_left
   display_id_right: eye_right
   style: defaultEye
-  color: brown
-  emotion: off
+  color: preset
   motion: wander
-  eye_count: 1
-  layout: eyes
+  emotion: "auto"
   update_interval: 25ms

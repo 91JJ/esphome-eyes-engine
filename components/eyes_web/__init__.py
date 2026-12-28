@@ -21,7 +21,7 @@ def _html_source(value):
         raise cv.Invalid("html must be a string (local path or URL)")
     if value.startswith("http://") or value.startswith("https://"):
         return value
-    return cv.file_(value)
+    return str(cv.file_(value))
 
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(EyesWeb),
@@ -30,7 +30,8 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_HTML, default=DEFAULT_HTML_URL): _html_source,
 }).extend(cv.COMPONENT_SCHEMA)
 
-def _load_html(source: str) -> str:
+def _load_html(source) -> str:
+    source = str(source)
     if source.startswith("http://") or source.startswith("https://"):
         with urllib.request.urlopen(source, timeout=20) as resp:
             return resp.read().decode("utf-8")
@@ -40,7 +41,7 @@ def _load_html(source: str) -> str:
 async def to_code(config):
     base = await cg.get_variable(config[CONF_WEB_SERVER_BASE_ID])
     path = config[CONF_PATH]
-    raw = _load_html(config[CONF_HTML])
-    escaped = raw.replace("\\", "\\\\").replace('"', '\\"')
-    var = cg.new_Pvariable(config[CONF_ID], base, path, escaped)
+    # The page is embedded as a C++ string literal; codegen escapes it for us.
+    html = _load_html(config[CONF_HTML])
+    var = cg.new_Pvariable(config[CONF_ID], base, path, html)
     await cg.register_component(var, config)

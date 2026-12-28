@@ -10,3 +10,6 @@
 # Private notes (not part of the public repo)
 J_Notes_*.md
 **/J_Notes_*.md
+
+# Python
+__pycache__/

@@ -1,108 +1,203 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Eyes Engine</title>
-  <style>
-    body { font-family: sans-serif; background: #111; color: #eee; margin: 1rem; }
-    h1 { font-size: 1.4rem; }
-    select, button { margin: 0.4rem 0; padding: 0.4rem; width: 100%; max-width: 280px; }
-    .note { color: #aaa; font-size: 0.85rem; margin-top: 1rem; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eyes Engine</title>
+<style>
+  :root { --bg:#111; --card:#1a1a1a; --line:#333; --text:#eee; --dim:#9aa; --accent:#4af; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
+  h1 { text-align: center; margin: 8px 0 4px; font-size: 24px; }
+  h2 { font-size: 15px; margin: 22px auto 8px; max-width: 1100px; color: var(--dim); font-weight: 600; }
+  .nav { text-align: center; margin: 6px; }
+  .nav a { color: var(--accent); text-decoration: none; margin: 0 10px; }
+  #status { text-align: center; margin: 8px; color: #8f8; min-height: 1.2em; }
+  .panel { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: flex-start; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .controls { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; min-width: 260px; }
+  label { color: var(--dim); font-size: 13px; }
+  button, select { padding: 7px 11px; background: #2a2a2a; color: var(--text); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font: inherit; }
+  button:hover, select:hover { background: #383838; }
+  .seg { display: inline-flex; gap: 4px; }
+  .seg button[aria-pressed="true"], .chip[aria-pressed="true"] { background: var(--accent); color: #001; border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-width: 520px; }
+  .chip { font-size: 13px; padding: 6px 10px; border-radius: 999px; }
+  .pad { width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(#222, #0a0a0a); border: 1px solid var(--line); position: relative; touch-action: none; cursor: crosshair; margin: 0 auto; }
+  .knob { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); position: absolute; left: 76px; top: 76px; pointer-events: none; }
+  .padrow { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; max-width: 1100px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; border: 2px solid var(--line); }
+  .card:hover, .card.active { border-color: var(--accent); background: #222; }
+  .thumb { width: 88px; height: 88px; margin: 0 auto 6px; border-radius: 50%; display: block; background: radial-gradient(circle at 50% 50%, #f5f2ec 0 30%, #0a0a0c 31%); }
+  .label { font-size: 12px; }
+</style>
 </head>
 <body>
-  <h1>ESPHome Eyes Engine</h1>
-  <p>Optional visual selector. Requires the device to be reachable and the template selects to exist.</p>
+  <h1>Eyes Engine</h1>
+  <div class="nav"><a href="/">&larr; ESPHome</a></div>
+  <div id="status">Connecting&hellip;</div>
 
-  <label>Style<br>
-    <select id="style" onchange="setStyle(this.value)">
-      <option>defaultEye</option>
-      <option>animeEye</option>
-      <option>catEye</option>
-      <option>doeEye</option>
-      <option>doomEye</option>
-      <option>doomSpiral</option>
-      <option>dragonEye</option>
-      <option>goatEye</option>
-      <option>snakeEye</option>
-      <option>robotEye</option>
-      <option>scannerEye</option>
-      <option>flamingEye</option>
-      <option>skullEye</option>
-      <option>terminatorEye</option>
-      <option>minionEye</option>
-      <option>cyberEye</option>
-      <option>pumpkinEye</option>
-      <option>spiralEye</option>
-      <option>heartEye</option>
-      <option>angryEye</option>
-      <option>happyEye</option>
-      <option>loveEye</option>
-      <option>sadEye</option>
-      <option>sleepyEye</option>
-      <option>winkEye</option>
-      <option>rainbowEye</option>
-      <option>noScleraEye</option>
-      <option>flatEye</option>
-      <option>glossyEye</option>
-      <option>frogEye</option>
-      <option>owlEye</option>
-      <option>hypnoEye</option>
-      <option>pulseEye</option>
-    </select>
-  </label><br>
+  <div class="panel">
+    <div class="box controls">
+      <label>Layout</label>
+      <div class="seg" id="layoutSeg"><button data-v="eyes">Eyes</button><button data-v="face">Face</button></div>
+      <label for="countSel">Eyes per screen</label>
+      <select id="countSel"><option value="1">1</option><option value="2">2</option></select>
+      <label for="colorSel">Colour</label>
+      <select id="colorSel"></select>
+      <label for="motionSel">Motion</label>
+      <select id="motionSel"></select>
+    </div>
+    <div class="box">
+      <div class="pad" id="pad" title="Drag to look around"><div class="knob" id="knob"></div></div>
+      <div class="padrow"><button id="centreBtn">Centre</button><button id="wanderBtn">Wander</button></div>
+    </div>
+    <div class="box">
+      <label>Emotion</label>
+      <div class="chips" id="emoChips"></div>
+    </div>
+  </div>
 
-  <label>Colour<br>
-    <select id="color" onchange="setColor(this.value)">
-      <option>brown</option><option>blue</option><option>green</option><option>hazel</option>
-      <option>red</option><option>yellow</option><option>purple</option><option>cyan</option>
-      <option>white</option><option>black</option><option>orange</option>
-    </select>
-  </label><br>
+  <div id="gallery"></div>
 
-  <label>Emotion<br>
-    <select id="emotion" onchange="setEmotion(this.value)">
-      <option>off</option><option>auto</option>
-      <option>joy</option><option>love</option><option>starstruck</option><option>ko</option>
-      <option>dizzy</option><option>cheerful</option><option>wink</option><option>sad</option>
-      <option>crying</option><option>angry</option><option>scared</option><option>excited</option>
-      <option>tired</option><option>suspicious</option><option>curious</option><option>shy</option>
-    </select>
-  </label><br>
+<script>
+// BEGIN GENERATED (tools/sync_design.mjs)
+const STYLE_GROUPS = [{"name":"Cute","styles":[["panda","Panda"],["pony","Pony"],["highland_cow","Highland Cow"],["gloss_yellow","Gloss Yellow"],["gloss_pink","Gloss Pink"],["gloss_turquoise","Gloss Turquoise"],["googly_white","Googly White"],["little_hearts","Little Hearts"],["anime_blue","Anime Blue"],["cat","Cat"],["owl","Owl"],["sleepy","Sleepy"],["puppy_eyes","Puppy Eyes"],["frog","Frog"],["robot","Robot"],["alien","Alien"],["red_eye_friendly","Red Eye Friendly"],["red_eye_cheeky","Red Eye Cheeky"]]},{"name":"Seasonal","styles":[["aurora","Aurora"],["mulled_wine","Mulled Wine"],["midnight","Midnight"],["ice_blue","Ice Blue"],["bauble","Bauble"],["fir_green_and_gold","Fir Green & Gold"],["snowflake_pupil","Snowflake Pupil"],["gold_star_eyes","Gold Star Eyes"],["candy_cane","Candy Cane"],["snow_globe","Snow Globe"]]},{"name":"Spooky","styles":[["poison_eye","Poison Eye"],["grump","Grump"],["grinch_eyes","Grinch Eyes"],["fire_eye","Fire Eye"],["bloodshot","Bloodshot"],["monster","Monster"],["skeleton","Skeleton"],["zombie","Zombie"],["demon","Demon"],["pumpkin_glow","Pumpkin Glow"],["goat","Goat"],["grim","Grim"],["vampire","Vampire"],["ghost","Ghost"],["witch","Witch"],["werewolf","Werewolf"],["dragon","Dragon"],["cyborg","Cyborg"],["possessed","Possessed"]]},{"name":"1-Display Faces","styles":[["shadow_spirit","Shadow Spirit"],["ghost_face","Ghost Face"],["skull","Skull"],["jack_o_lantern","Jack-o'-Lantern"],["stitched_zombie","Stitched Zombie"],["tin_robot","Tin Robot"],["martian","Martian"],["kitten","Kitten"],["little_bear","Little Bear"],["beaming_face","Beaming Face"],["snowman","Snowman"]]},{"name":"Classic styles","styles":[["defaultEye","Default"],["animeEye","Anime"],["catEye","Cat"],["doeEye","Doe"],["doomEye","Doom"],["doomSpiral","Doom Spiral"],["dragonEye","Dragon"],["goatEye","Goat"],["snakeEye","Snake"],["robotEye","Robot"],["scannerEye","Scanner"],["flamingEye","Flaming"],["skullEye","Skull"],["terminatorEye","Terminator"],["minionEye","Minion"],["cyberEye","Cyber"],["pumpkinEye","Pumpkin"],["spiralEye","Spiral"],["heartEye","Heart"],["noScleraEye","No Sclera"],["flatEye","Flat"],["glossyEye","Glossy"],["frogEye","Frog"],["owlEye","Owl"],["hypnoEye","Hypno"],["pulseEye","Pulse"],["angryEye","Angry"],["annoyedEye","Annoyed"],["happyEye","Happy"],["loveEye","Love"],["sadEye","Sad"],["sleepyEye","Sleepy"],["winkEye","Wink"],["aweEye","Awe"],["dazedEye","Dazed"],["furiousEye","Furious"],["gleeEye","Glee"],["scaredEye","Scared"],["squintEye","Squint"],["starstruckEye","Starstruck"],["surprisedEye","Surprised"],["suspiciousEye","Suspicious"],["worriedEye","Worried"],["homerEye","Homer"],["kennyEye","Kenny"],["vaderEye","Vader"],["shrekEye","Shrek"],["wallEEye","Wall-E"],["grinchEye","Grinch"],["lanternEye","Lantern"],["fishEye","Fish"],["fuzzEye","Fuzz"],["naugaEye","Nauga"],["newtEye","Newt"],["reflectEye","Reflect"],["spikeEye","Spike"],["toonEye","Toon"],["bigBlue","Big Blue"],["m4Hazel","M4 Hazel"],["rainbowEye","Rainbow"]]}];
+const EMOTIONS = [["joy","Joy > <"],["love","In love"],["starstruck","Starstruck"],["ko","K.O."],["dizzy","Dizzy"],["cheerful","Cheerful"],["wink","Wink"],["sad","Sad"],["crying","Crying"],["angry","Angry"],["scared","Scared"],["excited","Excited"],["tired","Tired"],["suspicious","Suspicious"],["curious","Curious"],["shy","Shy"]];
+const COLORS = ["preset","brown","blue","green","hazel","red","yellow","purple","cyan","white","black","orange"];
+const MOTIONS = ["wander","static","blink_only","look_left","look_right","look_up","look_down","crazy","slow_drift","orbit","pulse","manual"];
+// END GENERATED
 
-  <label>Motion<br>
-    <select id="motion" onchange="setMotion(this.value)">
-      <option>wander</option><option>static</option><option>blink_only</option>
-      <option>look_left</option><option>look_right</option><option>look_up</option><option>look_down</option>
-      <option>crazy</option><option>slow_drift</option><option>orbit</option><option>pulse</option>
-    </select>
-  </label><br>
+// Optional live thumbnails: the builder's renderer, loaded from GitHub Pages
+// when the phone has internet access. Without it the page still works.
+const PAGES = 'https://91jj.github.io/esphome-eyes-engine/generator/';
+const $ = (id) => document.getElementById(id);
+const status = (t, ok) => { $('status').textContent = t; $('status').style.color = ok === false ? '#f88' : '#8f8'; };
+const state = { style: '', layout: 'eyes', emotion: 'auto' };
 
-  <label>Count<br>
-    <select id="count" onchange="setCount(this.value)">
-      <option value="1">single</option>
-      <option value="2">dual</option>
-    </select>
-  </label>
+async function post(domain, objectId, name, query) {
+  const urls = ['/' + domain + '/' + objectId + '/set?' + query, '/' + domain + '/' + encodeURIComponent(name) + '/set?' + query];
+  for (const url of urls) {
+    try {
+      const r = await fetch(url, { method: 'POST' });
+      if (r.ok) return true;
+      if (r.status !== 404) { status('HTTP ' + r.status, false); return false; }
+    } catch (e) { status('Network error', false); return false; }
+  }
+  status('Entity ' + objectId + ' not found', false);
+  return false;
+}
+const ENTITY = { eye_style: 'Eye Style', eye_color: 'Eye Color', eye_motion: 'Eye Motion', eye_count: 'Eye Count',
+  eye_emotion: 'Eye Emotion', eye_layout: 'Eye Layout', eye_gaze_x: 'Eye Gaze X', eye_gaze_y: 'Eye Gaze Y' };
+async function setSelect(id, value) {
+  if (await post('select', id, ENTITY[id], 'option=' + encodeURIComponent(value))) status('Set ' + ENTITY[id] + ': ' + value);
+}
+async function readSelect(id) {
+  for (const path of ['/select/' + id, '/select/' + encodeURIComponent(ENTITY[id])]) {
+    try { const r = await fetch(path); if (r.ok) { const d = await r.json(); return d.value || d.state || d.option; } } catch (e) { /* try next */ }
+  }
+  return null;
+}
 
-  <p class="note">
-    This page is optional. Serve it via custom_web_server or any static host.<br>
-    It expects the template select entities named similarly to the example YAML.<br>
-    ⚠️ Electronics warnings apply — see the example READMEs.
-  </p>
+// ---- controls
+function fillSelect(el, items, onChange) {
+  items.forEach((v) => { const o = document.createElement('option'); o.value = o.textContent = v; el.appendChild(o); });
+  el.onchange = () => onChange(el.value);
+}
+fillSelect($('colorSel'), COLORS, (v) => setSelect('eye_color', v));
+fillSelect($('motionSel'), MOTIONS, (v) => setSelect('eye_motion', v));
+$('countSel').onchange = () => setSelect('eye_count', $('countSel').value);
+function markLayout() { $('layoutSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === state.layout)); }
+$('layoutSeg').querySelectorAll('button').forEach((b) => { b.onclick = () => { state.layout = b.dataset.v; markLayout(); setSelect('eye_layout', b.dataset.v); }; });
 
-  <script>
-    // Simple ESPHome web server API calls (adjust entity IDs if needed)
-    function post(entity, value) {
-      fetch('/select/' + entity + '/set?option=' + encodeURIComponent(value), { method: 'POST' })
-        .catch(() => console.log('API call failed – check entity name or connection'));
-    }
-    function setStyle(v)  { post('eye_style_select', v); }
-    function setColor(v)  { post('eye_color', v); }      // adjust to your entity id
-    function setEmotion(v){ post('eye_emotion', v); }
-    function setMotion(v) { post('eye_motion', v); }
-    function setCount(v)  { post('eye_count', v === '2' ? 'dual' : 'single'); }
-  </script>
+const emoButtons = [];
+[['off', 'Off'], ['auto', 'Auto']].concat(EMOTIONS).forEach(([id, name]) => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.textContent = name; b.dataset.v = id;
+  b.onclick = () => { state.emotion = id; markEmotion(); setSelect('eye_emotion', id); };
+  $('emoChips').appendChild(b); emoButtons.push(b);
+});
+function markEmotion() { emoButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === state.emotion)); }
+
+// ---- drag-to-gaze pad (posts to the Eye Gaze X / Y numbers, which switch motion to manual)
+const pad = $('pad'), knob = $('knob');
+let dragging = false, lastSend = 0, pending = null;
+function sendGaze(x, y) {
+  pending = [Math.round(x * 100), Math.round(y * 100)];
+  const now = Date.now();
+  if (now - lastSend < 120) return;
+  lastSend = now;
+  const [gx, gy] = pending; pending = null;
+  post('number', 'eye_gaze_x', ENTITY.eye_gaze_x, 'value=' + gx);
+  post('number', 'eye_gaze_y', ENTITY.eye_gaze_y, 'value=' + gy);
+  $('motionSel').value = 'manual';
+}
+function padMove(e) {
+  const r = pad.getBoundingClientRect();
+  let x = ((e.clientX - r.left) / r.width) * 2 - 1, y = ((e.clientY - r.top) / r.height) * 2 - 1;
+  const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+  knob.style.left = (76 + x * 76) + 'px'; knob.style.top = (76 + y * 76) + 'px';
+  sendGaze(x, y);
+}
+pad.addEventListener('pointerdown', (e) => { dragging = true; pad.setPointerCapture(e.pointerId); padMove(e); });
+pad.addEventListener('pointermove', (e) => { if (dragging) padMove(e); });
+pad.addEventListener('pointerup', () => { dragging = false; if (pending) { lastSend = 0; sendGaze(pending[0] / 100, pending[1] / 100); } });
+$('centreBtn').onclick = () => { knob.style.left = knob.style.top = '76px'; lastSend = 0; sendGaze(0, 0); };
+$('wanderBtn').onclick = () => { knob.style.left = knob.style.top = '76px'; $('motionSel').value = 'wander'; setSelect('eye_motion', 'wander'); };
+
+// ---- style gallery
+const cards = {};
+function buildGallery() {
+  const box = $('gallery');
+  STYLE_GROUPS.forEach((g) => {
+    const h = document.createElement('h2'); h.textContent = g.name + ' (' + g.styles.length + ')'; box.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'grid'; box.appendChild(grid);
+    g.styles.forEach(([id, name]) => {
+      const card = document.createElement('div'); card.className = 'card'; card.dataset.id = id;
+      const c = document.createElement('canvas'); c.className = 'thumb'; c.width = c.height = 240;
+      const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = name;
+      card.append(c, lab); card.onclick = () => selectStyle(id); grid.appendChild(card);
+      cards[id] = { card, canvas: c };
+    });
+  });
+}
+function markStyle() { Object.values(cards).forEach((k) => k.card.classList.toggle('active', k.card.dataset.id === state.style)); }
+function selectStyle(id) { state.style = id; markStyle(); setSelect('eye_style', id); }
+
+function loadScript(src) {
+  return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+}
+async function liveThumbnails() {
+  try {
+    await loadScript(PAGES + 'eyes-presets.js');
+    await loadScript(PAGES + 'eyes-renderer.js');
+  } catch (e) { return; }
+  const P = window.EyesPresets, R = window.EyesRenderer;
+  if (!P || !R) return;
+  for (const id in cards) {
+    const d = P.design(id);
+    R.paint(cards[id].canvas, d, R.makePalette(d), R.stillFrame(d, 0), 1, { single: true });
+    await new Promise((r) => setTimeout(r, 0));
+  }
+}
+
+async function init() {
+  buildGallery();
+  const [style, color, motion, count, emotion, layout] = await Promise.all(
+    ['eye_style', 'eye_color', 'eye_motion', 'eye_count', 'eye_emotion', 'eye_layout'].map(readSelect));
+  if (style === null && color === null) { status('Cannot reach device (is web_server enabled?)', false); }
+  else status('Connected');
+  if (style) state.style = style;
+  if (color) $('colorSel').value = color;
+  if (motion) $('motionSel').value = motion;
+  if (count) $('countSel').value = count;
+  if (emotion) state.emotion = emotion;
+  if (layout) state.layout = layout;
+  markStyle(); markLayout(); markEmotion();
+  liveThumbnails();
+}
+init();
+</script>
 </body>
 </html>

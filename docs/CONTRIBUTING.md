@@ -1,30 +1,46 @@
 # Contributing
 
-Thanks for wanting to add to the Eyes Engine.
+Thanks for helping with the Eyes Engine.
 
-## Adding a new eye
+## How the project fits together
 
-1. Pick a short unique name (`alienEye`, `zombieEye`, etc.).
-2. Add it to the `EyeStyle` enum in `components/eyes_engine/eyes_engine.h`.
-3. Add the same name to `STYLE_NAMES` in `eyes_engine.cpp` and to `styles/style_list.h`.
-4. Add a case in `apply_style_overrides_` (and extra drawing in `draw_eye_` if it needs special shapes).
-5. Test on a single eye first.
-6. Open a pull request.
+All styles, parameters and emotions are defined in one place: **`generator/eyes-presets.js`**. Everything else is generated from it, so the builder preview and the device always match.
 
-Keep drawing procedural (circles, lines, fills). Avoid large bitmaps when possible.
+| File | Role |
+|---|---|
+| `generator/eyes-presets.js` | Parameter schema, styles, emotions, colours, backdrops (source of truth) |
+| `generator/eyes-renderer.js` | Browser renderer and animation (mirrors the C++ code) |
+| `generator/eyes-ui.js` | Builder UI and YAML generator |
+| `components/eyes_engine/eye_render.cpp` | Device renderer (mirrors the JS renderer) |
+| `components/eyes_engine/eye_design.h` | **Generated** parameter and style tables |
+| `components/eyes_engine/__init__.py` | YAML schema; the option lists between the GENERATED markers are generated |
+| `web/eyes.html` | `/eyes` page; the lists between the GENERATED markers are generated |
+| `examples/*` | **Generated** from the builder's YAML generator |
 
-## Style ideas
+## Adding or changing a style
 
-- Emotion variants (squashed lids, different iris size)
-- Character approximations (procedural, from public reference)
-- Special effects (rings, scan lines, flames, hearts)
+1. Add the style to the right group in `generator/eyes-presets.js`, with a unique id and only the values that differ from the defaults.
+2. Run `node tools/sync_design.mjs` to regenerate the C++ tables and option lists.
+3. If you changed the YAML generator, run `node tools/make_examples.mjs`.
+4. Open `generator/index.html` and check the style in the preview.
+5. Open a pull request.
+
+If you change drawing code, change `eyes-renderer.js` and `eye_render.cpp` together so the preview and the device stay identical.
+
+## Checks before a pull request
+
+```sh
+node tools/sync_design.mjs --check
+node tools/make_examples.mjs --check
+node --check generator/eyes-presets.js generator/eyes-renderer.js generator/eyes-ui.js
+```
 
 ## Rules
 
-- Do not remove existing styles without discussion.
+- Keep drawing procedural (shapes and fills, no bitmaps).
+- Don't remove or rename existing style ids: people's YAML files use them.
 - Comment non-obvious drawing logic.
-- Follow the MIT license.
 
 ## Issues
 
-Open an issue with a short description and, if you have one, a reference image. Proprietary looks will be recreated procedurally from public descriptions.
+Open an issue with a short description and, if you have one, a reference image.

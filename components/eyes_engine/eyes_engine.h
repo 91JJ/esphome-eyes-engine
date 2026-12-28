@@ -1,31 +1,26 @@
 #pragma once
 
-#include "esphome/core/component.h"
-#include "esphome/components/display/display.h"
-#include "esphome/components/select/select.h"
+// ESPHome Eyes Engine component: owns the design, the animation state and the
+// selects/numbers, and renders frames into one or two displays.
+
 #include <string>
+#include <utility>
+#include <vector>
+
+#include "esphome/components/display/display.h"
+#include "esphome/components/number/number.h"
+#include "esphome/components/select/select.h"
+#include "esphome/core/component.h"
+#include "esphome/core/helpers.h"
+
+#include "eye_design.h"
+#include "eye_emotions.h"
+#include "eye_render.h"
 
 namespace esphome {
 namespace eyes_engine {
 
-enum class EyeStyle : uint8_t {
-  STYLE_DEFAULT = 0,
-  ANIME, CAT, DOE, DOOM, DOOM_SPIRAL,
-  DRAGON, GOAT, SNAKE, ROBOT, SCANNER, FLAMING,
-  SKULL, TERMINATOR, MINION, CYBER, PUMPKIN, SPIRAL,
-  HEART, NO_SCLERA, FLAT, GLOSSY, FROG, OWL,
-  HYPNO, PULSE,
-  ANGRY, ANNOYED, HAPPY, LOVE, SAD, SLEEPY,
-  WINK, AWE, DAZED, FURIOUS, GLEE, SCARED,
-  SQUINT, STARSTRUCK, SURPRISED, SUSPICIOUS, WORRIED,
-  HOMER, KENNY, VADER, SHREK, WALLE, GRINCH,
-  LANTERN, FISH, FUZZ, NAUGA, NEWT, REFLECT,
-  SPIKE, TOON, BIG_BLUE, M4_HAZEL, RAINBOW,
-  // Keep STYLE_COUNT last
-  STYLE_COUNT
-};
-
-enum class EyeMotion : uint8_t {
+enum class Motion : uint8_t {
   WANDER = 0,
   STATIC,
   BLINK_ONLY,
@@ -37,73 +32,43 @@ enum class EyeMotion : uint8_t {
   SLOW_DRIFT,
   ORBIT,
   PULSE,
-  MANUAL,          // new: controlled by external gaze_x / gaze_y
-  // Keep MOTION_COUNT last
-  MOTION_COUNT
+  MANUAL,
 };
+inline constexpr const char *MOTION_NAMES[] = {"wander",     "static",     "blink_only", "look_left",
+                                               "look_right", "look_up",    "look_down",  "crazy",
+                                               "slow_drift", "orbit",      "pulse",      "manual"};
+inline constexpr int MOTION_COUNT = sizeof(MOTION_NAMES) / sizeof(MOTION_NAMES[0]);
 
-enum class EyeEmotion : uint8_t {
-  OFF = 0,
-  AUTO,
-  JOY,           // >< symbol
-  LOVE,          // heart
-  STARSTRUCK,    // star
-  KO,            // X
-  DIZZY,         // spiral
-  CHEERFUL,
-  WINK,
-  SAD,
-  CRYING,        // tears
-  ANGRY,
-  SCARED,
-  EXCITED,
-  TIRED,
-  SUSPICIOUS,
-  CURIOUS,
-  SHY,
-  // Keep EMOTION_COUNT last
-  EMOTION_COUNT
-};
+/// Legacy colour select. Index 0 ("preset") keeps the design's own iris colours.
+inline constexpr const char *COLOR_NAMES[] = {"preset", "brown",  "blue",   "green", "hazel", "red",
+                                              "yellow", "purple", "cyan",   "white", "black", "orange"};
+inline constexpr uint32_t COLOR_VALUES[] = {0x000000, 0x966428, 0x2850B4, 0x28A03C, 0xB48C3C, 0xC82828,
+                                            0xDCC828, 0xA028B4, 0x00B4C8, 0xDCDCDC, 0x1E1E1E, 0xDC6414};
+inline constexpr int COLOR_COUNT = sizeof(COLOR_NAMES) / sizeof(COLOR_NAMES[0]);
 
-struct EyeColor { uint8_t r, g, b; };
-
-// Parametric eye description (filled by style or emotion blend)
-struct EyeParams {
-  float lid_upper{0.0f};     // 0–1 closure
-  float lid_lower{0.0f};
-  float lid_arch{0.0f};
-  float lid_tilt{0.0f};
-  float pupil_ratio{0.45f};
-  float iris_ratio{1.0f};
-  uint8_t symbol{0};         // 0=none, 1=><, 2=heart, 3=star, 4=X, 5=spiral
-  float tears{0.0f};
-  float blush{0.0f};
-  float glow{0.0f};
-  bool slit{false};
-  bool h_slit{false};
-  bool heart_shape{false};
-  bool spiral{false};
-  bool robot{false};
-  bool scanner{false};
-  bool flaming{false};
-  bool wink{false};
-  float height_scale{1.0f};
-  bool extra_highlight{false};
-  bool spike{false};
-  bool toon_outline{false};
-};
+enum class SelectKind : uint8_t { STYLE = 0, COLOR, MOTION, COUNT, EMOTION, LAYOUT };
+enum class NumberKind : uint8_t { GAZE_X = 0, GAZE_Y };
 
 class EyesEngine;
 
-class EyesSelect : public select::Select {
+class EyesSelect : public select::Select, public Parented<EyesEngine> {
  public:
-  EyesSelect(EyesEngine *parent, const char *kind) : parent_(parent), kind_(kind) {}
+  void set_kind(SelectKind kind) { this->kind_ = kind; }
+  SelectKind get_kind() const { return this->kind_; }
 
  protected:
+  using select::Select::control;
   void control(const std::string &value) override;
+  SelectKind kind_{SelectKind::STYLE};
+};
 
-  EyesEngine *parent_;
-  const char *kind_;
+class EyesNumber : public number::Number, public Parented<EyesEngine> {
+ public:
+  void set_kind(NumberKind kind) { this->kind_ = kind; }
+
+ protected:
+  void control(float value) override;
+  NumberKind kind_{NumberKind::GAZE_X};
 };
 
 class EyesEngine : public Component {
@@ -111,65 +76,101 @@ class EyesEngine : public Component {
   void setup() override;
   void loop() override;
   void dump_config() override;
+  float get_setup_priority() const override { return setup_priority::PROCESSOR; }
 
+  // ---- configuration (called from __init__.py) ----
   void set_display(display::Display *disp) { this->display_ = disp; }
-  void set_display_right(display::Display *disp) { this->display_right_ = disp; }
-  void set_style(int style);
-  void set_color_index(int idx);
-  void set_motion(int motion);
-  void set_emotion(int emotion);
-  void set_eye_count(int count) { this->eye_count_ = (count >= 2) ? 2 : 1; }
+  void set_display_right(display::Display *disp) {
+    this->display_right_ = disp;
+    this->screens_ = 2;
+  }
+  void set_screens(int screens) { this->screens_ = screens >= 2 ? 2 : 1; }
   void set_update_interval(uint32_t ms) { this->update_interval_ms_ = ms; }
-  void set_manual_gaze(float x, float y);   // -1..1 normalised
-
+  void set_eye_count(int count);
   void set_style_by_name(const std::string &name);
-  void set_motion_by_name(const std::string &name);
+  void set_preset_by_name(const std::string &name) { this->set_style_by_name(name); }
   void set_color_by_name(const std::string &name);
+  void set_motion_by_name(const std::string &name);
   void set_emotion_by_name(const std::string &name);
+  void set_layout_by_name(const std::string &name);
+  /// Overrides one design parameter (snake_case name, colours as 0xRRGGBB).
+  void set_param_by_name(const std::string &name, float value);
+  void add_select(EyesSelect *sel, SelectKind kind);
+  void add_number(EyesNumber *num, NumberKind kind);
 
-  void on_select(const char *kind, const std::string &value);
+  // ---- runtime API (usable from lambdas) ----
+  /// Points the eyes at x, y in -1..1 and switches motion to "manual".
+  void set_manual_gaze(float x, float y);
+  /// Plays one emotion once (fade in, hold, fade out).
+  void trigger_emotion(const std::string &name);
+  /// Starts a blink now.
+  void blink();
+  const EyeDesign &get_design() const { return this->design_; }
+  int get_screens() const { return this->screens_; }
 
-  // Call this from the display lambda so the buffer is flushed to the panel.
-  void draw(display::Display &it);
+  void on_select(SelectKind kind, const std::string &value);
+  void on_number(NumberKind kind, float value);
+
+  /// Draws display 0 (left / single). Call from the display lambda.
+  void draw(display::Display &it) { this->draw(it, 0); }
+  /// Draws screen 0 (left / single) or 1 (right).
+  void draw(display::Display &it, int screen);
 
  protected:
-  void update_animation_();
-  void draw_frame_();
-  void draw_eye_(display::Display &it, int cx, int cy, int radius, bool is_left);
-  void apply_style_and_emotion_(EyeParams &p, Color &iris, Color &sclera, Color &pupil);
-  void draw_symbol_(display::Display &it, int cx, int cy, int r, uint8_t sym, float t);
-  void draw_tear_(display::Display &it, int x, int y, int size);
+  enum EmotionMode : uint8_t { EMOTION_OFF = 0, EMOTION_AUTO, EMOTION_FIXED };
+
+  void rebuild_design_();
+  void tick_(uint32_t now);
+  void pick_target_(uint32_t now);
+  void publish_state_(SelectKind kind);
+  std::string select_value_(SelectKind kind) const;
 
   display::Display *display_{nullptr};
-  display::Display *display_right_{nullptr};   // optional second screen
-  EyeStyle style_{EyeStyle::STYLE_DEFAULT};
-  EyeMotion motion_{EyeMotion::WANDER};
-  EyeEmotion emotion_{EyeEmotion::OFF};
-  int color_index_{0};
+  display::Display *display_right_{nullptr};
+  int screens_{1};
   int eye_count_{1};
-  int gaze_x_{0};
-  int gaze_y_{0};
-  float gaze_x_f_{0.0f};
-  float gaze_y_f_{0.0f};
-  float manual_gaze_x_{0.0f};
-  float manual_gaze_y_{0.0f};
-  float lid_current_{0.0f};
-  float lid_target_{0.0f};
-  uint32_t last_update_{0};
   uint32_t update_interval_ms_{25};
-  uint32_t phase_{0};
-  uint32_t blink_timer_{0};
-  uint32_t blink_phase_start_{0};
-  uint8_t blink_state_{0};  // 0=idle, 1=closing, 2=closed, 3=opening
-  bool blinking_{false};
-  uint8_t emotion_phase_{0};  // 0=idle, 1=fade-in, 2=hold, 3=fade-out
-  uint32_t emotion_t0_{0};
-  float emotion_k_{0.0f};
 
-  static const EyeColor COLORS[];
-  static const char *STYLE_NAMES[];
-  static const char *MOTION_NAMES[];
-  static const char *EMOTION_NAMES[];
+  // design
+  int preset_index_{0};
+  int color_index_{0};
+  int layout_{-1};  ///< -1 = follow the preset
+  std::vector<std::pair<uint8_t, float>> overrides_;
+  EyeDesign design_;
+  Palette palette_;
+  bool ready_{false};
+
+  // selects / numbers
+  EyesSelect *selects_[6]{};
+  EyesNumber *numbers_[2]{};
+
+  // animation
+  Motion motion_{Motion::WANDER};
+  EmotionMode emotion_mode_{EMOTION_AUTO};
+  int fixed_emotion_{-1};
+  EmotionMachine emotions_;
+  Frame frame_;
+  uint32_t last_tick_{0};
+  uint32_t last_frame_ms_{0};
+  uint32_t loop_count_{0};
+  float gx_{0}, gy_{0}, tx_{0}, ty_{0};
+  float manual_x_{0}, manual_y_{0};
+  float range_f_{1}, pause_f_{1};
+  uint32_t next_saccade_{0};
+  uint32_t next_blink_{1500};
+  uint32_t blink_start_{0};
+  bool blinking_{false};
+  bool scream_active_{false};
+  uint32_t scream_start_{0};
+  uint32_t next_scream_{3000};
+
+  // Partial-buffer displays call the lambda once per strip; track strips so
+  // each call only rasterises the rows it can actually write.
+  struct StripTracker {
+    uint32_t loop{0xFFFFFFFF};
+    int calls{0};
+    int last_calls{0};
+  } strips_[2];
 };
 
 }  // namespace eyes_engine

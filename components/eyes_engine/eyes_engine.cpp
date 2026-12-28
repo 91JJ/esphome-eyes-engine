@@ -130,7 +130,7 @@ void EyesEngine::trigger_emotion(const std::string &name) {
 
 void EyesEngine::blink() {
   this->blinking_ = true;
-  this->blink_start_ = millis();
+  this->blink_t0_ = millis();
 }
 
 void EyesEngine::on_select(SelectKind kind, const std::string &value) {
@@ -221,9 +221,9 @@ void EyesEngine::rebuild_design_() {
 void EyesEngine::setup() {
   this->rebuild_design_();
   const uint32_t now = millis();
-  this->next_blink_ = now + 1500;
-  this->next_saccade_ = now;
-  this->next_scream_ = now + 3000;
+  this->blink_at_ = now + 1500;
+  this->saccade_at_ = now;
+  this->scream_at_ = now + 3000;
   this->emotions_.schedule(now + 5000);
   if (this->emotion_mode_ == EMOTION_FIXED && this->fixed_emotion_ >= 0)
     this->emotions_.start(this->fixed_emotion_, now, this->design_, true);
@@ -238,8 +238,10 @@ void EyesEngine::setup() {
 
 void EyesEngine::loop() {
   this->loop_count_++;
+  // While a display is drawing, the animation advances once at the start of
+  // each frame (see draw()). Without one, keep timers and emotions running.
   const uint32_t now = millis();
-  if (now - this->last_tick_ >= this->update_interval_ms_) {
+  if (now - this->last_draw_ms_ > 250 && now - this->last_tick_ >= this->update_interval_ms_) {
     this->last_tick_ = now;
     this->tick_(now);
   }
@@ -257,9 +259,9 @@ void EyesEngine::dump_config() {
 }
 
 // ------------------------------------------------------------------ animation
-void EyesEngine::pick_target_(uint32_t now) {
+void EyesEngine::choose_target_(uint32_t now) {
   const EyeDesign &d = this->design_;
-  const float rx = d[P_GAZE_RANGE_X] * this->range_f_, ry = d[P_GAZE_RANGE_Y] * this->range_f_;
+  const float rx = d[P_GAZE_RANGE_X] * this->range_mul_, ry = d[P_GAZE_RANGE_Y] * this->range_mul_;
   if (random_float() * 100 < d[P_CENTRE_CHANCE]) {
     this->tx_ = 0;
     this->ty_ = 0;
@@ -274,7 +276,7 @@ void EyesEngine::pick_target_(uint32_t now) {
     this->ty_ = y;
   }
   const float lo = d[P_SACCADE_PAUSE_MIN];
-  this->next_saccade_ = now + uint32_t(random_between(lo, std::max(lo, d[P_SACCADE_PAUSE_MAX])) * this->pause_f_);
+  this->saccade_at_ = now + uint32_t(random_between(lo, std::max(lo, d[P_SACCADE_PAUSE_MAX])) * this->pause_mul_);
 }
 
 static inline bool reached(uint32_t now, uint32_t at) { return int32_t(now - at) >= 0; }
@@ -285,15 +287,15 @@ void EyesEngine::tick_(uint32_t now) {
   const EyeDesign &d = this->design_;
   const float dt = this->last_frame_ms_ ? std::min(100.0f, float(now - this->last_frame_ms_)) : 16.0f;
   this->last_frame_ms_ = now;
-  const bool ghost = d.choice(P_LAYOUT) == 1 && d.choice(P_GHOSTFACE) == 1;
-  const bool ghost_active = ghost && d.choice(P_GHOST_ANIM) == 1;
+  const bool hood = d.choice(P_LAYOUT) == 1 && d.choice(P_MASK_STYLE) == 1;
+  const bool hood_active = hood && d.choice(P_MASK_ANIM) == 1;
   const float blink_lo = d[P_BLINK_INTERVAL_MIN], blink_hi = std::max(blink_lo, d[P_BLINK_INTERVAL_MAX]);
 
   // Emotions
   // "auto" follows the design's own emotion mode and weights.
   const bool auto_cycle = this->emotion_mode_ == EMOTION_AUTO && d.choice(P_EMOTION_MODE) > 0;
   if (this->emotions_.update(now, d, auto_cycle, false))
-    this->next_blink_ = now + uint32_t(random_between(blink_lo, blink_hi));
+    this->blink_at_ = now + uint32_t(random_between(blink_lo, blink_hi));
   const EmotionDef &E = this->emotions_.current();
   const float ek = this->emotions_.blend();
   const uint8_t symbol = E.symbol;
@@ -302,17 +304,17 @@ void EyesEngine::tick_(uint32_t now) {
   auto mul = [kk](float v) { return 1.0f + (v - 1.0f) * kk; };
 
   // Gaze
-  this->range_f_ = mul(E.range_scale);
-  this->pause_f_ = mul(E.pause_scale);
+  this->range_mul_ = mul(E.range_scale);
+  this->pause_mul_ = mul(E.pause_scale);
   const bool manual = this->motion_ == Motion::MANUAL;
-  if (ghost_active && d.choice(P_GHOST_MOUTH) == 2 && !manual && reached(now, this->next_scream_) &&
+  if (hood_active && d.choice(P_MASK_MOUTH) == 2 && !manual && reached(now, this->scream_at_) &&
       std::fabs(this->gx_) > 10 && std::fabs(this->tx_ - this->gx_) < 1 && std::fabs(this->ty_ - this->gy_) < 1) {
     this->scream_active_ = true;
-    this->scream_start_ = now;
-    this->next_scream_ = now + 7000;
+    this->scream_t0_ = now;
+    this->scream_at_ = now + 7000;
     this->tx_ = this->gx_;
     this->ty_ = this->gy_;
-    this->next_saccade_ = now + 1750;
+    this->saccade_at_ = now + 1740;
   }
   const float rx = d[P_GAZE_RANGE_X] > 0 ? d[P_GAZE_RANGE_X] : 30, ry = d[P_GAZE_RANGE_Y] > 0 ? d[P_GAZE_RANGE_Y] : 20;
   const float t = float(now);
@@ -329,8 +331,8 @@ void EyesEngine::tick_(uint32_t now) {
     }
     case Motion::WANDER:
     case Motion::PULSE:
-      if (reached(now, this->next_saccade_))
-        this->pick_target_(now);
+      if (reached(now, this->saccade_at_))
+        this->choose_target_(now);
       break;
     case Motion::LOOK_LEFT:
       this->tx_ = -rx;
@@ -361,9 +363,9 @@ void EyesEngine::tick_(uint32_t now) {
       this->ty_ = std::sin(t * 0.0032f) * ry * 0.8f;
       break;
     default:  // STATIC, BLINK_ONLY
-      if (ghost_active) {
-        if (reached(now, this->next_saccade_))
-          this->pick_target_(now);
+      if (hood_active) {
+        if (reached(now, this->saccade_at_))
+          this->choose_target_(now);
       } else {
         this->tx_ = 0;
         this->ty_ = 0;
@@ -381,17 +383,17 @@ void EyesEngine::tick_(uint32_t now) {
   if (symbol && phase != EmotionMachine::IDLE) {
     blink = phase == EmotionMachine::HOLD ? 1.0f : ek;
   } else {
-    const bool allowed = !ghost || ghost_active;
-    if (!this->blinking_ && allowed && reached(now, this->next_blink_) && !(E.no_blink && kk > 0.5f)) {
+    const bool allowed = !hood || hood_active;
+    if (!this->blinking_ && allowed && reached(now, this->blink_at_) && !(E.no_blink && kk > 0.5f)) {
       this->blinking_ = true;
-      this->blink_start_ = now;
+      this->blink_t0_ = now;
     }
     if (this->blinking_) {
-      const float bt = float(now - this->blink_start_), dur = std::max(1.0f, d[P_BLINK_DURATION]);
+      const float bt = float(now - this->blink_t0_), dur = std::max(1.0f, d[P_BLINK_DURATION]);
       if (bt >= dur) {
         this->blinking_ = false;
         const bool twice = random_float() * 100 < d[P_DOUBLE_BLINK_CHANCE];
-        this->next_blink_ = now + (twice ? 120u : uint32_t(random_between(blink_lo, blink_hi) * mul(E.blink_interval_scale)));
+        this->blink_at_ = now + (twice ? 120u : uint32_t(random_between(blink_lo, blink_hi) * mul(E.blink_interval_scale)));
       } else {
         const float half = dur / 2;
         blink = bt < half ? bt / half : (dur - bt) / half;
@@ -421,7 +423,7 @@ void EyesEngine::tick_(uint32_t now) {
   Look base;
   base.tilt = mix(d[P_LID_TILT], E.lid_tilt);
   base.arch = mix(d[P_LID_UPPER_ARCH], E.lid_upper_arch);
-  base.low_arch = mix(d[P_LID_LOWER_ARCH], E.lid_lower_arch);
+  base.lower_arch = mix(d[P_LID_LOWER_ARCH], E.lid_lower_arch);
   base.pupil = breath * mul(E.pupil_scale);
   base.iris = mul(E.iris_scale);
   base.tears = E.tears ? kk : 0;
@@ -445,74 +447,98 @@ void EyesEngine::tick_(uint32_t now) {
   this->frame_.right = look(-1);
   this->frame_.symbol = symbol;
   this->frame_.symbol_t = this->emotions_.symbol_time();
-  this->frame_.scream_t = this->scream_active_ ? int32_t(now - this->scream_start_) : -1;
-  if (this->scream_active_ && now - this->scream_start_ > 2000)
+  this->frame_.scream_t = this->scream_active_ ? int32_t(now - this->scream_t0_) : -1;
+  if (this->scream_active_ && now - this->scream_t0_ > 2000)
     this->scream_active_ = false;
 }
 
 // ------------------------------------------------------------------ drawing
 void EyesEngine::draw(display::Display &it, int screen) {
+  const uint32_t now = millis();
   if (!this->ready_)
-    this->tick_(millis());
+    this->tick_(now);
   const int W = it.get_width(), H = it.get_height();
   if (W <= 0 || H <= 0)
     return;
 
-  // Rows this call can write. Partial-buffer drivers (mipi_spi without PSRAM)
-  // call the lambda once per horizontal strip in order; after one full update
-  // we know how many strips there are and only rasterise the matching rows
-  // (with a safety margin). Rotated panels always render everything.
+  // Partial-buffer drivers (mipi_spi without PSRAM) call the lambda once per
+  // horizontal strip, top to bottom, all within one update. The animation is
+  // advanced only on the first call of an update, so every strip of the frame
+  // shows the same moment and the eye can never be split across strips. The
+  // right display reuses the frame of the left one, so both eyes stay in step.
   StripTracker &tr = this->strips_[screen ? 1 : 0];
   if (tr.loop != this->loop_count_) {
     tr.last_calls = tr.calls;
     tr.calls = 0;
     tr.loop = this->loop_count_;
+    if (screen == 0 || now - this->last_draw_ms_ > 500) {
+      this->tick_(now);
+      this->last_tick_ = now;
+      this->last_draw_ms_ = now;
+    }
   }
+
+  // After one full update we know how many strips there are and only paint
+  // the rows this call can possibly write. Rotated panels
+  // always paint everything.
   const int strip = tr.calls++;
   int y0 = 0, y1 = H;
   const int n = tr.last_calls;
   if (n > 1 && strip < n && it.get_rotation() == display::DISPLAY_ROTATION_0_DEGREES) {
     const int min_rows = (H + n - 1) / n;            // smallest strip height giving n strips
     const int max_rows = (H + n - 2) / (n - 1) - 1;  // largest strip height giving n strips
-    y0 = std::max(0, strip * min_rows - 2);
-    y1 = std::min(H, (strip + 1) * std::max(min_rows, max_rows) + 2);
+    y0 = std::min(H, strip * min_rows);
+    y1 = std::min(H, (strip + 1) * std::max(min_rows, max_rows));
   }
 
   const bool face = this->design_.choice(P_LAYOUT) == 1;
   const bool pair = this->screens_ == 1 && this->eye_count_ == 2 && !face;
+  const float half = W / 2.0f;
+  const float s = pair ? std::min(half, float(H)) / 240.0f : std::min(W, H) / 240.0f;
 
-  // Clear whatever the design square does not cover (non-square panels, or
-  // two eyes sharing one panel) so stale buffer contents never show.
-  {
-    const float s = pair ? std::min(W / 2.0f, float(H)) / 240.0f : std::min(W, H) / 240.0f;
-    const int top = int((H - 240 * s) / 2), bottom = top + int(240 * s);
-    const int left = pair ? 0 : int((W - 240 * s) / 2), right = pair ? W : left + int(240 * s);
-    const Color black(0, 0, 0);
-    for (int y = y0; y < y1; y++) {
-      if (y < top || y >= bottom) {
-        it.horizontal_line(0, y, W, black);
-      } else {
-        if (left > 0)
-          it.horizontal_line(0, y, left, black);
-        if (right < W)
-          it.horizontal_line(right, y, W - right, black);
+  // Paint a band of rows in RAM (black wherever the design does not reach),
+  // then send it in one go.
+  static constexpr int BAND_ROWS = 16;
+  if (this->band_.size() < size_t(W) * BAND_ROWS)
+    this->band_.assign(size_t(W) * BAND_ROWS, 0);
+  uint16_t *band = this->band_.data();
+  for (int b0 = y0; b0 < y1; b0 += BAND_ROWS) {
+    const int b1 = std::min(y1, b0 + BAND_ROWS);
+    std::fill_n(band, size_t(W) * (b1 - b0), uint16_t(0));
+    if (pair) {
+      for (int i = 0; i < 2; i++) {
+        const float ox = i * half + (half - 240 * s) / 2, oy = (H - 240 * s) / 2;
+        Raster g(band, W, ox, oy, s, int(i * half), b0, int((i + 1) * half), b1);
+        render_scene(g, this->design_, this->palette_, this->frame_, i == 0 ? 1 : -1, false);
       }
+    } else {
+      Raster g(band, W, (W - 240 * s) / 2, (H - 240 * s) / 2, s, 0, b0, W, b1);
+      render_scene(g, this->design_, this->palette_, this->frame_, screen == 0 ? 1 : -1, this->screens_ == 1);
     }
+    this->flush_band_(it, b0, b1 - b0);
   }
+}
 
-  if (pair && this->eye_count_ == 2 && !face) {
-    // Two eyes side by side on one panel.
-    const float half = W / 2.0f, s = std::min(half, float(H)) / 240.0f;
-    for (int i = 0; i < 2; i++) {
-      const float ox = i * half + (half - 240 * s) / 2, oy = (H - 240 * s) / 2;
-      Raster g(it, ox, oy, s, int(i * half), y0, int((i + 1) * half), y1);
-      render_scene(g, this->design_, this->palette_, this->frame_, i == 0 ? 1 : -1, false);
+void EyesEngine::flush_band_(display::Display &it, int y0, int rows) {
+  const int W = it.get_width();
+  const uint16_t *px = this->band_.data();
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+  // Block copy: buffered drivers such as mipi_spi copy whole rows at once.
+  it.draw_pixels_at(0, y0, W, rows, reinterpret_cast<const uint8_t *>(px), display::COLOR_BITNESS_565, true);
+#else
+  // Older ESPHome: one pixel at a time, but still only once per pixel.
+  uint16_t last = px[0];
+  Color c = from_wire565(last);
+  for (int y = 0; y < rows; y++) {
+    for (int x = 0; x < W; x++, px++) {
+      if (*px != last) {
+        last = *px;
+        c = from_wire565(last);
+      }
+      it.draw_pixel_at(x, y0 + y, c);
     }
-    return;
   }
-  const float s = std::min(W, H) / 240.0f;
-  Raster g(it, (W - 240 * s) / 2, (H - 240 * s) / 2, s, 0, y0, W, y1);
-  render_scene(g, this->design_, this->palette_, this->frame_, screen == 0 ? 1 : -1, this->screens_ == 1);
+#endif
 }
 
 }  // namespace eyes_engine

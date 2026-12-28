@@ -2,198 +2,232 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ESPHome Eyes Engine – Builder</title>
-<meta name="description" content="Design animated eyes and faces for round ESPHome displays and generate a ready-to-flash YAML.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1016">
+<title>Eyes Engine – Builder</title>
+<meta name="description" content="Design animated eyes and faces for round GC9A01 displays on ESPHome and get a ready-to-flash YAML.">
 <style>
-  :root { --bg:#0f1115; --panel:#171a21; --panel2:#1f232c; --line:#2c323d; --text:#e8ebf0; --muted:#97a0ad; --accent:#4aa8ff; --warn:#ffb648; --bad:#ff6b6b; --ok:#5bd48a; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  a { color: var(--accent); }
-  header { padding: 18px 20px 6px; text-align: center; }
-  header h1 { margin: 0; font-size: 24px; }
-  header p { margin: 4px 0 0; color: var(--muted); }
-  main { max-width: 1280px; margin: 0 auto; padding: 10px 16px 60px; }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
-  section > h2 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  section > h2 small { color: var(--muted); font-weight: 400; font-size: 13px; }
-  button, select, input[type=text], input[type=number], textarea { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  :root { --bg:#0d1016; --card:#161a22; --card2:#1e232d; --edge:#2b313c; --ink:#e9edf3; --dim:#98a1ae; --hi:#5cb4ff; --hi-ink:#04162a; --warn:#ffbd59; --bad:#ff7070; --r:14px; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
+  a { color: var(--hi); }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button, select, input[type=text], input[type=search], textarea { background: var(--card2); border: 1px solid var(--edge); border-radius: 10px; padding: 8px 11px; min-height: 40px; max-width: 100%; }
   button { cursor: pointer; }
-  button:hover { border-color: var(--accent); }
-  button.primary { background: var(--accent); color: #031326; border-color: var(--accent); font-weight: 600; }
-  .chip { border-radius: 999px; padding: 5px 11px; font-size: 13px; }
-  [aria-pressed="true"] { background: var(--accent) !important; color: #031326 !important; border-color: var(--accent) !important; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .muted { color: var(--muted); }
-  .hint { color: var(--muted); font-size: 12px; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--hi); outline-offset: 1px; }
+  [aria-pressed="true"], [aria-selected="true"] { background: var(--hi) !important; color: var(--hi-ink) !important; border-color: var(--hi) !important; font-weight: 600; }
+  [hidden] { display: none !important; }
+  .muted { color: var(--dim); }
+  .pill { border-radius: 999px; padding: 6px 13px; }
+  .pill.small { min-height: 32px; padding: 3px 10px; font-size: 13px; }
+  .primary { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); font-weight: 600; }
 
-  /* gallery */
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  #search { flex: 1; min-width: 160px; max-width: 260px; }
-  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; max-height: 420px; overflow-y: auto; padding: 2px; }
-  .card { background: var(--panel2); border: 2px solid transparent; border-radius: 12px; padding: 8px 6px 6px; text-align: center; cursor: pointer; user-select: none; }
-  .card:hover { border-color: var(--line); }
-  .card.active { border-color: var(--accent); }
-  .card canvas { width: 76px; height: 76px; border-radius: 50%; display: block; margin: 0 auto 5px; background: #000; }
-  .card span { font-size: 12px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* top bar */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); flex-wrap: wrap; }
+  .top h1 { margin: 0; font-size: 19px; white-space: nowrap; }
+  .top h1 small { color: var(--dim); font-weight: 400; font-size: 14px; }
+  .seg { display: inline-flex; background: var(--card2); border: 1px solid var(--edge); border-radius: 12px; padding: 3px; gap: 3px; max-width: 100%; }
+  .seg button { border: 0; background: transparent; border-radius: 9px; min-height: 36px; padding: 6px 14px; white-space: nowrap; }
+  #kindSwitch button { min-width: 92px; font-weight: 600; }
 
-  /* stage */
-  .workbench { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
-  @media (max-width: 900px) { .workbench { grid-template-columns: 1fr; } }
-  .stage { position: relative; background: radial-gradient(ellipse at center, #232833, #0b0d11); border-radius: 12px; min-height: 340px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
-  .stage .scene { position: relative; width: 600px; height: 440px; transform-origin: center; flex: none; }
-  .stage .backdrop { position: absolute; inset: 0; }
-  .stage canvas { position: absolute; border-radius: 50%; background: #000; box-shadow: 0 0 0 6px #050608, 0 0 0 8px #3a404c; cursor: grab; }
-  .stage canvas.dragging { cursor: grabbing; }
-  .stage .tag { position: absolute; font-size: 12px; color: var(--muted); transform: translateX(-50%); }
-  .side { display: flex; flex-direction: column; gap: 12px; }
-  .group { background: var(--panel2); border-radius: 10px; padding: 10px; }
-  .group h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-  .group label { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-  .group label > span:first-child { min-width: 96px; color: var(--muted); }
-  .group select { flex: 1; }
-  .rot b { font-weight: 600; font-size: 12px; color: var(--muted); min-width: 44px; }
-  .rot .chip { padding: 3px 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  /* layout */
+  .shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 12px 40px; max-width: 1240px; margin: 0 auto; }
+  .shell > * { min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); padding: 12px; }
 
-  /* inspector */
-  .inspector { columns: 2 380px; column-gap: 14px; }
-  details.sec { break-inside: avoid; background: var(--panel2); border-radius: 10px; margin: 0 0 12px; padding: 4px 12px 8px; }
-  details.sec > summary { cursor: pointer; padding: 6px 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  details.sec > summary .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: none; }
-  details.sec.modified > summary .dot { display: inline-block; }
-  .param { display: grid; grid-template-columns: 130px 1fr 64px; gap: 8px; align-items: center; margin: 5px 0; }
-  .param label { color: var(--muted); font-size: 13px; }
-  .param.mod label { color: var(--text); }
-  .param.mod label::after { content: " •"; color: var(--accent); }
-  .param input[type=range] { width: 100%; accent-color: var(--accent); }
-  .param input[type=color] { width: 100%; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: none; padding: 0; }
-  .param output { font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-  .param select { width: 100%; }
+  /* preview: sticky on phones so it never scrolls away */
+  .preview { position: sticky; top: 0; z-index: 5; padding: 8px 10px 10px; box-shadow: 0 8px 18px rgba(0,0,0,.45); }
+  .screens { display: flex; justify-content: center; align-items: center; gap: 4%; }
+  .screens figure { margin: 0; text-align: center; flex: 0 1 auto; min-width: 0; }
+  .screens canvas { display: block; width: min(24vh, 56vw, 300px); height: auto; aspect-ratio: 1; border-radius: 50%; background: #000; box-shadow: 0 0 0 4px #05070a, 0 0 0 6px #39404c; touch-action: none; cursor: grab; margin: 6px auto 0; }
+  .screens.two canvas { width: min(19vh, 40vw, 230px); }
+  .screens figcaption { font-size: 11px; color: var(--dim); margin-top: 4px; }
+  .quick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; margin-top: 6px; }
+  .quick > button { min-height: 34px; padding: 4px 9px; font-size: 14px; } .quick .seg button { min-height: 28px; padding: 3px 7px; font-size: 13px; }
+  .pad { position: relative; width: 38px; height: 38px; border-radius: 10px; background: radial-gradient(circle, #2b3240 0 30%, var(--card2) 31%); border: 1px solid var(--edge); touch-action: none; cursor: crosshair; flex: none; }
+  .pad i { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--hi); pointer-events: none; }
+  .now { text-align: center; font-size: 12px; color: var(--dim); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* designs */
-  .designs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-  .design-item { display: flex; align-items: center; gap: 6px; background: var(--panel2); border-radius: 999px; padding: 3px 4px 3px 12px; }
-  .design-item button { padding: 2px 8px; border-radius: 999px; font-size: 12px; }
-  #shareCode { width: 100%; min-height: 56px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+  /* tabs */
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; background: var(--card2); border: 1px solid var(--edge); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+  .tabs button { border: 0; background: transparent; border-radius: 9px; padding: 6px 4px; min-height: 38px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pane > * + * { margin-top: 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bar > select, .bar > input { flex: 1 1 160px; min-width: 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .grid2 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dim); min-width: 0; }
 
-  /* yaml */
-  .hw { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 14px; }
-  .hw label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 12px; }
-  .hw label.bad select { border-color: var(--bad); }
-  .hw label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
-  #issues { margin: 10px 0 0; padding: 0; list-style: none; }
-  #issues li { padding: 4px 10px; border-radius: 6px; margin: 4px 0; font-size: 13px; }
-  #issues li.bad { background: #3a1d22; color: #ffc9c9; }
-  #issues li.warn { background: #3a2f1a; color: #ffe3b0; }
-  pre#yaml { background: #0a0c10; border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto; max-height: 560px; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre; }
-  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
-  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--ok); color: #04210f; padding: 8px 16px; border-radius: 999px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
-  .toast.show { opacity: 1; }
+  /* style picker */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; max-height: 340px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--card2); border: 2px solid transparent; border-radius: 12px; padding: 7px 4px 6px; min-width: 0; }
+  .tile.on { border-color: var(--hi); }
+  .tile canvas { width: 64px; height: 64px; border-radius: 50%; background: #000; }
+  .tile span { font-size: 12px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* moods */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* fine-tune */
+  details.fold { background: var(--card2); border: 1px solid var(--edge); border-radius: 12px; }
+  details.fold + details.fold { margin-top: 8px; }
+  details.fold > summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; font-weight: 600; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::before { content: '▸'; color: var(--dim); transition: transform .15s; }
+  details.fold[open] > summary::before { transform: rotate(90deg); }
+  details.fold > summary > span { flex: 1; min-width: 0; }
+  .badge { font-style: normal; font-size: 12px; color: var(--warn); font-weight: 400; }
+  .knobs { padding: 0 12px 10px; }
+  .knob { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; grid-template-areas: "lab val undo" "ctl ctl ctl"; gap: 2px 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--edge); }
+  .knob label { grid-area: lab; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .knob input, .knob select { grid-area: ctl; width: 100%; min-width: 0; }
+  .knob input[type=color] { height: 36px; padding: 2px; border-radius: 8px; border: 1px solid var(--edge); background: var(--card); }
+  .knob output { grid-area: val; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .knob .undo { grid-area: undo; min-height: 28px; padding: 0; width: 30px; visibility: hidden; }
+  .knob.mod label { color: var(--warn); }
+  .knob.mod .undo { visibility: visible; }
+
+  /* hardware */
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dim); min-width: 0; }
+  .field select, .field input { width: 100%; color: var(--ink); }
+  .field.bad span { color: var(--bad); }
+  .tick { display: flex; gap: 10px; align-items: center; font-size: 14px; grid-column: 1 / -1; }
+  .tick input { width: 20px; height: 20px; flex: none; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; padding: 0 12px 12px; }
+  .rot { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 0 12px 10px; }
+  .rot b { font-size: 12px; color: var(--dim); min-width: 46px; }
+  .issues { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .issues li { padding: 6px 10px; border-radius: 8px; margin-bottom: 4px; background: var(--card2); }
+  .issues li.bad { color: var(--bad); } .issues li.warn { color: var(--warn); }
+  pre.yaml { margin: 0 12px 12px; max-height: 360px; overflow: auto; background: #090b0f; border: 1px solid var(--edge); border-radius: 10px; padding: 10px; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; max-width: calc(100% - 24px); }
+  .saved { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--edge); }
+  .saved span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inner { padding: 0 12px 12px; }
+  .inner > * + * { margin-top: 8px; }
+  textarea { width: 100%; min-height: 70px; resize: vertical; font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  footer { text-align: center; color: var(--dim); font-size: 13px; padding: 10px 12px 30px; }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px); opacity: 0; background: var(--hi); color: var(--hi-ink); padding: 8px 16px; border-radius: 999px; font-weight: 600; transition: .2s; pointer-events: none; z-index: 20; max-width: 90vw; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* wide screens: preview on the left, panels on the right */
+  @media (min-width: 900px) {
+    .shell { grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); align-items: start; gap: 16px; }
+    .preview { top: 12px; padding: 14px; box-shadow: none; }
+    .screens canvas { width: min(300px, 26vw); }
+    .screens.two canvas { width: min(190px, 16vw); }
+    .tiles { max-height: 460px; }
+  }
+  @media (max-width: 380px) {
+    .tabs button { font-size: 13px; }
+    .top h1 small { display: none; }
+  }
 </style>
 </head>
-<body>
-<header>
-  <h1>ESPHome Eyes Engine – Builder</h1>
-  <p>Pick a style, tune it live, then copy a ready-to-flash ESPHome YAML for one or two round GC9A01 displays.</p>
+<body data-kind="eyes">
+<header class="top">
+  <h1>Eyes Engine <small>builder</small></h1>
+  <div class="seg" id="kindSwitch" role="group" aria-label="Show eyes or faces">
+    <button type="button" data-kind="eyes">Eyes</button>
+    <button type="button" data-kind="face">Faces</button>
+  </div>
 </header>
 
-<main>
-  <section id="styles">
-    <h2>1 · Style <small id="styleCount"></small></h2>
-    <div class="tabs" id="groupTabs"><input type="text" id="search" placeholder="Search styles&hellip;" aria-label="Search styles"></div>
-    <div class="gallery" id="gallery"></div>
-  </section>
-
-  <section id="preview">
-    <h2>2 · Preview <small>drag an eye to steer the gaze</small></h2>
-    <div class="workbench">
-      <div>
-        <div class="stage" id="stage"><div class="scene" id="scene"><div class="backdrop" id="backdrop"></div></div></div>
-        <div class="row" style="margin-top:10px">
-          <button id="blinkBtn">Blink</button>
-          <button id="centreBtn">Look ahead</button>
-          <button class="chip" id="tglBlink" aria-pressed="true">Auto blink</button>
-          <button class="chip" id="tglGaze" aria-pressed="true">Random gaze</button>
-          <button class="chip" id="tglBreath" aria-pressed="true">Pupil breathes</button>
-          <button class="chip" id="tglGhost" aria-pressed="true" hidden>Ghostface animation</button>
-        </div>
+<main class="shell">
+  <aside class="card preview" aria-label="Live preview">
+    <div class="screens" id="screens"></div>
+    <div class="quick">
+      <div class="seg" id="screenCount" role="group" aria-label="Number of displays">
+        <button type="button" data-n="1">1 screen</button>
+        <button type="button" data-n="2">2 screens</button>
       </div>
-      <div class="side">
-        <div class="group">
-          <h3>Setup</h3>
-          <div class="row" id="modeSeg">
-            <button data-mode="single">1 display · eye</button>
-            <button data-mode="face">1 display · face</button>
-            <button data-mode="dual">2 displays · eyes</button>
-          </div>
-          <p class="hint" id="modeHint"></p>
-        </div>
-        <div class="group">
-          <h3>Look</h3>
-          <label><span>Colour</span><select id="colorSel"></select></label>
-          <label><span>Motion</span><select id="motionSel"></select></label>
-          <label id="backdropRow"><span>Backdrop</span><select id="backdropSel"></select></label>
-          <label><span>Preview size</span><input type="range" id="sizeRange" min="60" max="140" value="100" style="flex:1"></label>
-        </div>
-        <div class="group">
-          <h3>Mounting rotation (clockwise)</h3>
-          <div class="row rot" id="rotL"><b>Left</b></div>
-          <div class="row rot" id="rotR" style="margin-top:6px"><b>Right</b></div>
-          <p class="hint">Turn the image if a display is mounted rotated; &ldquo;M&rdquo; also mirrors it.</p>
-        </div>
+      <button type="button" id="blinkNow">Blink</button>
+      <button type="button" id="lookAhead">Centre</button>
+      <div class="pad" id="gazePad" title="Drag to steer the gaze" aria-label="Gaze pad"><i></i></div>
+    </div>
+    <div class="now" id="nowShowing"></div>
+  </aside>
+
+  <section class="card">
+    <nav class="tabs" id="tabBar" role="tablist">
+      <button type="button" role="tab" data-tab="style">Style</button>
+      <button type="button" role="tab" data-tab="mood">Emotions</button>
+      <button type="button" role="tab" data-tab="tune">Fine-tune</button>
+      <button type="button" role="tab" data-tab="hw">Hardware</button>
+    </nav>
+
+    <div class="pane" id="pane-style" role="tabpanel">
+      <div class="bar">
+        <select id="catSel" aria-label="Category"></select>
+        <input type="search" id="findStyle" placeholder="Search styles…" aria-label="Search styles">
+      </div>
+      <div class="muted" id="styleCount"></div>
+      <div class="tiles" id="styleGrid"></div>
+      <div class="grid2">
+        <label>Colour <select id="tintSel"></select></label>
+        <label>Movement <select id="moveSel"></select></label>
       </div>
     </div>
-    <div class="group" style="margin-top:12px">
-      <h3>Emotion</h3>
-      <div class="row" id="emoChips"></div>
-      <p class="hint">Auto plays the style&rsquo;s own emotion mix. Picking one holds it, and the YAML starts with it.</p>
-    </div>
-  </section>
 
-  <section id="tune">
-    <h2>3 · Fine-tune
-      <button id="resetAll">Reset all to preset</button>
-      <button class="chip" id="onlyMod" aria-pressed="false">Changed only</button>
-      <small id="modCount"></small>
-    </h2>
-    <div class="inspector" id="inspector"></div>
-  </section>
+    <div class="pane" id="pane-mood" role="tabpanel" hidden>
+      <p class="muted">Tap a mood to play it. <b>Auto</b> lets the eyes pick their own.</p>
+      <div class="chips" id="moodChips"></div>
+      <div class="chips">
+        <button type="button" class="pill" id="autoBlink" aria-pressed="true">Auto blink</button>
+        <button type="button" class="pill" id="autoGaze" aria-pressed="true">Wander</button>
+        <button type="button" class="pill" id="autoBreath" aria-pressed="true">Breathing</button>
+        <button type="button" class="pill" id="maskToggle" aria-pressed="false" hidden>Mask animation</button>
+      </div>
+    </div>
 
-  <section id="designs">
-    <h2>4 · My designs <small>saved in this browser</small></h2>
-    <div class="row">
-      <input type="text" id="designName" placeholder="Design name" maxlength="40">
-      <button class="primary" id="saveDesign">Save</button>
+    <div class="pane" id="pane-tune" role="tabpanel" hidden>
+      <div class="bar">
+        <select id="tuneSection" aria-label="Section"></select>
+        <input type="search" id="findTweak" placeholder="Find a setting…" aria-label="Find a setting">
+      </div>
+      <div class="bar">
+        <button type="button" class="pill small" id="changedOnly" aria-pressed="false">Changed only</button>
+        <button type="button" class="pill small" id="clearTweaks">Reset all</button>
+        <span class="muted" id="tuneCount"></span>
+      </div>
+      <div id="tuneList"></div>
     </div>
-    <div class="designs" id="designList"></div>
-    <p class="hint">Share code: send it to someone (or yourself) and paste it here to load the same design.</p>
-    <textarea id="shareCode" spellcheck="false" placeholder="EYES1:&hellip;"></textarea>
-    <div class="row" style="margin-top:6px">
-      <button id="makeCode">Create code</button>
-      <button id="copyCode">Copy code</button>
-      <button id="loadCode">Load code</button>
-    </div>
-  </section>
 
-  <section id="yamlSec">
-    <h2>5 · Hardware &amp; YAML</h2>
-    <div class="hw" id="hw"></div>
-    <ul id="issues"></ul>
-    <div class="row" style="margin:12px 0 8px">
-      <button class="primary" id="copyYaml">Copy YAML</button>
-      <button id="downloadYaml">Download .yaml</button>
-      <button id="resetHw">Reset hardware to defaults</button>
-      <span class="hint">Needs <code>wifi_ssid</code>, <code>wifi_password</code> and <code>fallback_password</code> in your ESPHome secrets.</span>
+    <div class="pane" id="pane-hw" role="tabpanel" hidden>
+      <ul class="issues" id="hwIssues"></ul>
+      <details class="fold" open>
+        <summary><span>Board &amp; wiring</span><button type="button" class="pill small" id="hwDefaults">Defaults</button></summary>
+        <div class="fields" id="hwWiring"></div>
+      </details>
+      <details class="fold">
+        <summary><span>Speed &amp; smoothness</span></summary>
+        <div class="fields" id="hwSpeed"></div>
+        <p class="muted inner">Faster SPI and a bigger buffer mean fewer, quicker strips per frame, so the eye moves in one piece.</p>
+      </details>
+      <details class="fold">
+        <summary><span>Display options &amp; rotation</span></summary>
+        <div class="fields" id="hwExtra"></div>
+        <div class="rot" id="rotLeft"><b>Left</b></div>
+        <div class="rot" id="rotRight"><b>Right</b></div>
+      </details>
+      <details class="fold">
+        <summary><span>Saved looks &amp; look codes</span></summary>
+        <div class="inner">
+          <div class="bar"><input type="text" id="lookName" placeholder="Name this look" aria-label="Look name"><button type="button" id="saveLook">Save</button></div>
+          <div id="lookList"></div>
+          <textarea id="lookCode" placeholder="Paste a LOOK2. code here" aria-label="Look code"></textarea>
+          <div class="bar"><button type="button" id="copyCode">Copy my code</button><button type="button" id="openCode">Open code</button></div>
+        </div>
+      </details>
+      <details class="fold" open>
+        <summary><span>YAML</span></summary>
+        <div class="bar inner"><button type="button" class="primary" id="copyYaml">Copy YAML</button><button type="button" id="saveYaml">Download</button></div>
+        <pre class="yaml" id="yamlOut"></pre>
+      </details>
     </div>
-    <pre id="yaml"></pre>
   </section>
 </main>
-
-<footer>
-  ESPHome Eyes Engine · <a href="https://github.com/91JJ/esphome-eyes-engine">GitHub</a> · MIT licence
-</footer>
-<div class="toast" id="toast"></div>
-
+<footer>Eyes Engine for ESPHome · <a href="https://github.com/91JJ/esphome-eyes-engine">GitHub</a> · MIT licence</footer>
+<div id="toast" role="status" aria-live="polite"></div>
 <script src="eyes-presets.js"></script>
 <script src="eyes-renderer.js"></script>
 <script src="eyes-ui.js"></script>

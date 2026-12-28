@@ -18,9 +18,9 @@ const examples = [
   { file: 'examples/dual-gc9a01/eyes_dual.yaml', name: 'eyes-dual', mode: 'dual', preset: 'defaultEye',
     intro: ['Two GC9A01 round displays on one SPI bus: a left and a right eye.',
       ] },
-  { file: 'examples/face-gc9a01/eyes_face.yaml', name: 'eyes-face', mode: 'face', preset: 'shadow_spirit',
+  { file: 'examples/face-gc9a01/eyes_face.yaml', name: 'eyes-face', mode: 'face', preset: 'night_wraith',
     intro: ['One GC9A01 round display showing a whole face (eyes and mouth).',
-      'Try style: ghost_face for the Ghostface mask.'] },
+      'Try style: phantom_scream for the hood mask, or kit_fox, neon_visor and oni_mask.'] },
 ];
 
 const check = process.argv.includes('--check');

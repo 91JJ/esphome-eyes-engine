@@ -8,7 +8,7 @@ All styles, parameters and emotions are defined in one place: **`generator/eyes-
 
 | File | Role |
 |---|---|
-| `generator/eyes-presets.js` | Parameter schema, styles, emotions, colours, backdrops (source of truth) |
+| `generator/eyes-presets.js` | Setting schema, styles, emotions and colours (source of truth) |
 | `generator/eyes-renderer.js` | Browser renderer and animation (mirrors the C++ code) |
 | `generator/eyes-ui.js` | Builder UI and YAML generator |
 | `components/eyes_engine/eye_render.cpp` | Device renderer (mirrors the JS renderer) |

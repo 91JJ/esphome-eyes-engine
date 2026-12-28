@@ -14,7 +14,7 @@ namespace eyes_engine {
 
 static constexpr float KEEP = -1000.0f;
 
-enum Symbol : uint8_t { SYMBOL_NONE = 0, SYMBOL_JOY, SYMBOL_HEART, SYMBOL_STAR, SYMBOL_KO, SYMBOL_SPIRAL };
+enum Symbol : uint8_t { SYMBOL_NONE = 0, SYMBOL_JOY, SYMBOL_HEART, SYMBOL_STAR, SYMBOL_CROSS, SYMBOL_SPIRAL };
 
 struct EmotionDef {
   const char *name;
@@ -55,7 +55,7 @@ inline constexpr EmotionDef EMOTIONS[] = {
     {"joy", SYMBOL_JOY, KEEP, KEEP, KEEP, KEEP, KEEP, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, false, false, false, false, false},
     {"love", SYMBOL_HEART, KEEP, KEEP, KEEP, KEEP, KEEP, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, false, false, false, false, false},
     {"starstruck", SYMBOL_STAR, KEEP, KEEP, KEEP, KEEP, KEEP, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, false, false, false, false, false},
-    {"ko", SYMBOL_KO, KEEP, KEEP, KEEP, KEEP, KEEP, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, false, false, false, false, false},
+    {"knockout", SYMBOL_CROSS, KEEP, KEEP, KEEP, KEEP, KEEP, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, false, false, false, false, false},
     {"dizzy", SYMBOL_SPIRAL, KEEP, KEEP, KEEP, KEEP, KEEP, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, false, false, false, false, false},
     {"cheerful", 0, 0.04f, 0.62f, KEEP, KEEP, -85, 1.12f, 1, 0, -6, 1, 1, 1, 0, 0, 0, 0.9f, 0, 1, false, false, false, false, false},
     {"wink", 0, KEEP, 0.55f, KEEP, KEEP, -80, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0.7f, 0, 1, false, false, false, true, false},

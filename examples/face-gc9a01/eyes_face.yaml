@@ -1,7 +1,7 @@
 # One GC9A01 round display showing a whole face (eyes and mouth).
-# Try style: ghost_face for the Ghostface mask.
+# Try style: phantom_scream for the hood mask, or kit_fox, neon_visor and oni_mask.
 # Edit it in the builder: https://91jj.github.io/esphome-eyes-engine/generator/
-# 1 display · full face · AZ-Delivery ESP32 DevKit V4 · style: Shadow Spirit
+# Face · 1 display · AZ-Delivery ESP32 DevKit V4 · style: Night Wraith
 # Wiring: SCL→GPIO18, SDA→GPIO23, DC→GPIO16, RST→GPIO17, CS→GPIO5, VCC→3V3, GND→GND
 
 substitutions:
@@ -16,6 +16,8 @@ esp32:
   board: az-delivery-devkit-v4
   framework:
     type: arduino
+    advanced:
+      sram1_as_iram: true  # +40 KB IRAM on classic ESP32
 
 logger:
   level: INFO
@@ -32,6 +34,8 @@ wifi:
     ssid: ${device_name}
     password: !secret fallback_password
 
+captive_portal:
+
 web_server:
   port: 80
   version: 3
@@ -40,7 +44,7 @@ external_components:
   - source: github://91JJ/esphome-eyes-engine@main
     components: [eyes_engine, eyes_web]
 
-# Control page at http://<device-ip>/eyes
+# Phone remote at http://<device-ip>/eyes
 eyes_web:
   path: /eyes
 
@@ -59,20 +63,21 @@ display:
     reset_pin: GPIO17
     invert_colors: true
     color_order: bgr
-    data_rate: 20MHz
+    data_rate: 40MHz
     spi_mode: MODE3
+    buffer_size: 25%
     dimensions:
       width: 240
       height: 240
-    update_interval: 25ms
+    auto_clear_enabled: false  # the engine paints every pixel
+    update_interval: 33ms
     lambda: |-
       id(eyes).draw(it);
 
 eyes_engine:
   id: eyes
   display_id: eye_display
-  style: shadow_spirit
+  style: night_wraith
   color: preset
   motion: wander
   emotion: "auto"
-  update_interval: 25ms

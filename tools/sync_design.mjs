@@ -128,7 +128,7 @@ py += '# parameter name -> "color" | "number"\nPARAM_KINDS = {\n' +
   E.PARAMS.map((p) => '    "' + E.snake(p.k) + '": "' + (p.t === 'color' ? 'color' : 'number') + '",').join('\n') + '\n}\n';
 
 // ------------------------------------------------------------------ web block
-const web = 'const STYLE_GROUPS = ' + JSON.stringify(E.GROUPS.map((g) => ({ name: g.name, styles: g.presets.map((p) => [p.id, p.name]) }))) + ';\n' +
+const web = 'const STYLE_GROUPS = ' + JSON.stringify(E.GROUPS.map((g) => ({ name: g.name, kind: g.kind === 'face' ? 'face' : 'eyes', styles: g.presets.map((p) => [p.id, p.name]) }))) + ';\n' +
   'const EMOTIONS = ' + JSON.stringify(E.EMOTIONS.map((e) => [e.id, e.name])) + ';\n' +
   'const COLORS = ' + JSON.stringify(E.COLORS.map((c) => c[0])) + ';\n' +
   'const MOTIONS = ' + JSON.stringify(E.MOTIONS) + ';\n';

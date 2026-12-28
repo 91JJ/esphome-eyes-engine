@@ -12,6 +12,8 @@
 #include "esphome/components/select/select.h"
 #include "esphome/core/component.h"
 #include "esphome/core/helpers.h"
+#include "esphome/core/macros.h"
+#include "esphome/core/version.h"
 
 #include "eye_design.h"
 #include "eye_emotions.h"
@@ -107,6 +109,8 @@ class EyesEngine : public Component {
   void blink();
   const EyeDesign &get_design() const { return this->design_; }
   int get_screens() const { return this->screens_; }
+  /// Current value of one of the select entities (style, layout, colour, ...).
+  std::string get_select_value(SelectKind kind) const { return this->select_value_(kind); }
 
   void on_select(SelectKind kind, const std::string &value);
   void on_number(NumberKind kind, float value);
@@ -121,8 +125,10 @@ class EyesEngine : public Component {
 
   void rebuild_design_();
   void tick_(uint32_t now);
-  void pick_target_(uint32_t now);
+  void choose_target_(uint32_t now);
   void publish_state_(SelectKind kind);
+  /// Sends rows [y0, y0 + rows) of the band to the display.
+  void flush_band_(display::Display &it, int y0, int rows);
   std::string select_value_(SelectKind kind) const;
 
   display::Display *display_{nullptr};
@@ -151,18 +157,19 @@ class EyesEngine : public Component {
   EmotionMachine emotions_;
   Frame frame_;
   uint32_t last_tick_{0};
+  uint32_t last_draw_ms_{0};  ///< when a display last started a frame
   uint32_t last_frame_ms_{0};
   uint32_t loop_count_{0};
   float gx_{0}, gy_{0}, tx_{0}, ty_{0};
   float manual_x_{0}, manual_y_{0};
-  float range_f_{1}, pause_f_{1};
-  uint32_t next_saccade_{0};
-  uint32_t next_blink_{1500};
-  uint32_t blink_start_{0};
+  float range_mul_{1}, pause_mul_{1};
+  uint32_t saccade_at_{0};
+  uint32_t blink_at_{1500};
+  uint32_t blink_t0_{0};
   bool blinking_{false};
   bool scream_active_{false};
-  uint32_t scream_start_{0};
-  uint32_t next_scream_{3000};
+  uint32_t scream_t0_{0};
+  uint32_t scream_at_{3000};
 
   // Partial-buffer displays call the lambda once per strip; track strips so
   // each call only rasterises the rows it can actually write.
@@ -171,6 +178,9 @@ class EyesEngine : public Component {
     int calls{0};
     int last_calls{0};
   } strips_[2];
+
+  /// A few panel rows of RGB565 pixels; shapes are painted here, then sent once.
+  std::vector<uint16_t> band_;
 };
 
 }  // namespace eyes_engine

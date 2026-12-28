@@ -2,202 +2,291 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Eyes Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1016">
+<title>Eyes remote</title>
 <style>
-  :root { --bg:#111; --card:#1a1a1a; --line:#333; --text:#eee; --dim:#9aa; --accent:#4af; }
-  * { box-sizing: border-box; }
-  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
-  h1 { text-align: center; margin: 8px 0 4px; font-size: 24px; }
-  h2 { font-size: 15px; margin: 22px auto 8px; max-width: 1100px; color: var(--dim); font-weight: 600; }
-  .nav { text-align: center; margin: 6px; }
-  .nav a { color: var(--accent); text-decoration: none; margin: 0 10px; }
-  #status { text-align: center; margin: 8px; color: #8f8; min-height: 1.2em; }
-  .panel { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: flex-start; }
-  .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-  .controls { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; min-width: 260px; }
-  label { color: var(--dim); font-size: 13px; }
-  button, select { padding: 7px 11px; background: #2a2a2a; color: var(--text); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font: inherit; }
-  button:hover, select:hover { background: #383838; }
-  .seg { display: inline-flex; gap: 4px; }
-  .seg button[aria-pressed="true"], .chip[aria-pressed="true"] { background: var(--accent); color: #001; border-color: var(--accent); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-width: 520px; }
-  .chip { font-size: 13px; padding: 6px 10px; border-radius: 999px; }
-  .pad { width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(#222, #0a0a0a); border: 1px solid var(--line); position: relative; touch-action: none; cursor: crosshair; margin: 0 auto; }
-  .knob { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); position: absolute; left: 76px; top: 76px; pointer-events: none; }
-  .padrow { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; max-width: 1100px; margin: 0 auto; }
-  .card { background: var(--card); border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; border: 2px solid var(--line); }
-  .card:hover, .card.active { border-color: var(--accent); background: #222; }
-  .thumb { width: 88px; height: 88px; margin: 0 auto 6px; border-radius: 50%; display: block; background: radial-gradient(circle at 50% 50%, #f5f2ec 0 30%, #0a0a0c 31%); }
-  .label { font-size: 12px; }
+  :root { --bg:#0d1016; --card:#161a22; --card2:#1e232d; --edge:#2b313c; --ink:#e9edf3; --dim:#98a1ae; --hi:#5cb4ff; --hi-ink:#04162a; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
+  button, select, input { font: inherit; color: inherit; background: var(--card2); border: 1px solid var(--edge); border-radius: 10px; padding: 8px 11px; min-height: 40px; max-width: 100%; }
+  button { cursor: pointer; }
+  [aria-pressed="true"], [aria-selected="true"] { background: var(--hi) !important; color: var(--hi-ink) !important; border-color: var(--hi) !important; font-weight: 600; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 10px 12px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: env(safe-area-inset-top); }
+  header h1 { font-size: 19px; margin: 0; }
+  header a { color: var(--hi); text-decoration: none; font-size: 14px; }
+  #status { font-size: 13px; color: var(--dim); min-height: 1.3em; margin: 4px 0 8px; }
+  #status.ok { color: #7ee2a0; } #status.bad { color: #ff8080; }
+  .kinds { position: sticky; top: 0; z-index: 4; background: var(--bg); padding: 6px 0 8px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--card2); border: 1px solid var(--edge); border-radius: 12px; padding: 4px; }
+  .seg button { border: 0; background: transparent; border-radius: 9px; font-weight: 600; min-height: 42px; }
+  .card { background: var(--card); border: 1px solid var(--edge); border-radius: 14px; padding: 12px; margin-top: 10px; min-width: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row > select, .row > input { flex: 1 1 150px; min-width: 0; }
+  .muted { color: var(--dim); font-size: 13px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 10px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 4px 6px; border: 2px solid transparent; border-radius: 12px; background: var(--card2); min-width: 0; }
+  .tile.on { border-color: var(--hi); }
+  .tile canvas, .tile .ph { width: 62px; height: 62px; border-radius: 50%; background: #000; }
+  .tile .ph { display: grid; place-items: center; font-weight: 700; color: var(--dim); background: radial-gradient(circle, #2c3340, #090b0f); }
+  .tile span { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .grid2 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dim); min-width: 0; }
+  .grid2 select { width: 100%; color: var(--ink); }
+  .steer { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .pad { position: relative; width: min(170px, 46vw); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #232a36, #090b0f); border: 1px solid var(--edge); touch-action: none; cursor: crosshair; flex: none; }
+  .pad i { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--hi); pointer-events: none; }
+  .steer .btns { display: grid; gap: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border-radius: 999px; min-height: 34px; padding: 4px 12px; font-size: 14px; }
+  details > summary { cursor: pointer; font-weight: 600; padding: 2px 0; }
+  details[open] > summary { margin-bottom: 8px; }
 </style>
 </head>
 <body>
-  <h1>Eyes Engine</h1>
-  <div class="nav"><a href="/">&larr; ESPHome</a></div>
-  <div id="status">Connecting&hellip;</div>
+<div class="wrap">
+  <header>
+    <h1>Eyes remote</h1>
+    <a href="/">ESPHome page →</a>
+  </header>
+  <div id="status">Connecting…</div>
 
-  <div class="panel">
-    <div class="box controls">
-      <label>Layout</label>
-      <div class="seg" id="layoutSeg"><button data-v="eyes">Eyes</button><button data-v="face">Face</button></div>
-      <label for="countSel">Eyes per screen</label>
-      <select id="countSel"><option value="1">1</option><option value="2">2</option></select>
-      <label for="colorSel">Colour</label>
-      <select id="colorSel"></select>
-      <label for="motionSel">Motion</label>
-      <select id="motionSel"></select>
-    </div>
-    <div class="box">
-      <div class="pad" id="pad" title="Drag to look around"><div class="knob" id="knob"></div></div>
-      <div class="padrow"><button id="centreBtn">Centre</button><button id="wanderBtn">Wander</button></div>
-    </div>
-    <div class="box">
-      <label>Emotion</label>
-      <div class="chips" id="emoChips"></div>
+  <div class="kinds">
+    <div class="seg" role="tablist" aria-label="Eyes or faces">
+      <button type="button" role="tab" data-pick="eyes" aria-selected="true">Eyes</button>
+      <button type="button" role="tab" data-pick="face" aria-selected="false">Faces</button>
     </div>
   </div>
 
-  <div id="gallery"></div>
+  <section class="card">
+    <div class="row">
+      <select id="groupPick" aria-label="Category"></select>
+      <input type="search" id="findPick" placeholder="Search…" aria-label="Search">
+    </div>
+    <p class="muted" id="kindHint"></p>
+    <div class="tiles" id="tiles"></div>
+  </section>
 
+  <section class="card">
+    <div class="grid2">
+      <label>Colour <select id="tintPick"></select></label>
+      <label>Movement <select id="movePick"></select></label>
+      <label id="countWrap">Eyes per screen <select id="countPick"><option value="1">1</option><option value="2">2</option></select></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="steer">
+      <div class="pad" id="steerPad" title="Drag to look around"><i></i></div>
+      <div class="btns">
+        <button type="button" id="blinkBtn">Blink</button>
+        <button type="button" id="centreBtn">Centre</button>
+        <button type="button" id="wanderBtn">Wander</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details open>
+      <summary>Emotion</summary>
+      <div class="chips" id="moods"></div>
+    </details>
+  </section>
+</div>
 <script>
 // BEGIN GENERATED (tools/sync_design.mjs)
-const STYLE_GROUPS = [{"name":"Cute","styles":[["panda","Panda"],["pony","Pony"],["highland_cow","Highland Cow"],["gloss_yellow","Gloss Yellow"],["gloss_pink","Gloss Pink"],["gloss_turquoise","Gloss Turquoise"],["googly_white","Googly White"],["little_hearts","Little Hearts"],["anime_blue","Anime Blue"],["cat","Cat"],["owl","Owl"],["sleepy","Sleepy"],["puppy_eyes","Puppy Eyes"],["frog","Frog"],["robot","Robot"],["alien","Alien"],["red_eye_friendly","Red Eye Friendly"],["red_eye_cheeky","Red Eye Cheeky"]]},{"name":"Seasonal","styles":[["aurora","Aurora"],["mulled_wine","Mulled Wine"],["midnight","Midnight"],["ice_blue","Ice Blue"],["bauble","Bauble"],["fir_green_and_gold","Fir Green & Gold"],["snowflake_pupil","Snowflake Pupil"],["gold_star_eyes","Gold Star Eyes"],["candy_cane","Candy Cane"],["snow_globe","Snow Globe"]]},{"name":"Spooky","styles":[["poison_eye","Poison Eye"],["grump","Grump"],["grinch_eyes","Grinch Eyes"],["fire_eye","Fire Eye"],["bloodshot","Bloodshot"],["monster","Monster"],["skeleton","Skeleton"],["zombie","Zombie"],["demon","Demon"],["pumpkin_glow","Pumpkin Glow"],["goat","Goat"],["grim","Grim"],["vampire","Vampire"],["ghost","Ghost"],["witch","Witch"],["werewolf","Werewolf"],["dragon","Dragon"],["cyborg","Cyborg"],["possessed","Possessed"]]},{"name":"1-Display Faces","styles":[["shadow_spirit","Shadow Spirit"],["ghost_face","Ghost Face"],["skull","Skull"],["jack_o_lantern","Jack-o'-Lantern"],["stitched_zombie","Stitched Zombie"],["tin_robot","Tin Robot"],["martian","Martian"],["kitten","Kitten"],["little_bear","Little Bear"],["beaming_face","Beaming Face"],["snowman","Snowman"]]},{"name":"Classic styles","styles":[["defaultEye","Default"],["animeEye","Anime"],["catEye","Cat"],["doeEye","Doe"],["doomEye","Doom"],["doomSpiral","Doom Spiral"],["dragonEye","Dragon"],["goatEye","Goat"],["snakeEye","Snake"],["robotEye","Robot"],["scannerEye","Scanner"],["flamingEye","Flaming"],["skullEye","Skull"],["terminatorEye","Terminator"],["minionEye","Minion"],["cyberEye","Cyber"],["pumpkinEye","Pumpkin"],["spiralEye","Spiral"],["heartEye","Heart"],["noScleraEye","No Sclera"],["flatEye","Flat"],["glossyEye","Glossy"],["frogEye","Frog"],["owlEye","Owl"],["hypnoEye","Hypno"],["pulseEye","Pulse"],["angryEye","Angry"],["annoyedEye","Annoyed"],["happyEye","Happy"],["loveEye","Love"],["sadEye","Sad"],["sleepyEye","Sleepy"],["winkEye","Wink"],["aweEye","Awe"],["dazedEye","Dazed"],["furiousEye","Furious"],["gleeEye","Glee"],["scaredEye","Scared"],["squintEye","Squint"],["starstruckEye","Starstruck"],["surprisedEye","Surprised"],["suspiciousEye","Suspicious"],["worriedEye","Worried"],["homerEye","Homer"],["kennyEye","Kenny"],["vaderEye","Vader"],["shrekEye","Shrek"],["wallEEye","Wall-E"],["grinchEye","Grinch"],["lanternEye","Lantern"],["fishEye","Fish"],["fuzzEye","Fuzz"],["naugaEye","Nauga"],["newtEye","Newt"],["reflectEye","Reflect"],["spikeEye","Spike"],["toonEye","Toon"],["bigBlue","Big Blue"],["m4Hazel","M4 Hazel"],["rainbowEye","Rainbow"]]}];
-const EMOTIONS = [["joy","Joy > <"],["love","In love"],["starstruck","Starstruck"],["ko","K.O."],["dizzy","Dizzy"],["cheerful","Cheerful"],["wink","Wink"],["sad","Sad"],["crying","Crying"],["angry","Angry"],["scared","Scared"],["excited","Excited"],["tired","Tired"],["suspicious","Suspicious"],["curious","Curious"],["shy","Shy"]];
+const STYLE_GROUPS = [{"name":"Critters & Cute","kind":"eyes","styles":[["bamboo_bear","Bamboo Bear"],["paddock_pony","Paddock Pony"],["shaggy_coo","Shaggy Coo"],["lemon_drop","Lemon Drop"],["bubblegum","Bubblegum"],["lagoon","Lagoon"],["googly","Googly"],["sweetheart","Sweetheart"],["manga_blue","Manga Blue"],["tabby","Tabby"],["night_owl","Night Owl"],["dozy","Dozy"],["pleading_pup","Pleading Pup"],["pond_frog","Pond Frog"],["servo_bot","Servo Bot"],["little_green","Little Green"],["ruby_friend","Ruby Friend"],["ruby_rascal","Ruby Rascal"]]},{"name":"Festive & Frosty","kind":"eyes","styles":[["northern_lights","Northern Lights"],["spiced_plum","Spiced Plum"],["silent_night","Silent Night"],["glacier","Glacier"],["ornament","Ornament"],["evergreen","Evergreen"],["frost_flake","Frost Flake"],["star_topper","Star Topper"],["peppermint","Peppermint"],["flurry_globe","Flurry Globe"]]},{"name":"Fright Night","kind":"eyes","styles":[["venom","Venom"],["grouch","Grouch"],["green_meanie","Green Meanie"],["inferno","Inferno"],["all_nighter","All-Nighter"],["bog_beast","Bog Beast"],["bone_socket","Bone Socket"],["walker","Walker"],["hellfire","Hellfire"],["gourd_glow","Gourd Glow"],["old_billy","Old Billy"],["reaper","Reaper"],["nosferatu","Nosferatu"],["wisp","Wisp"],["hex","Hex"],["full_moon","Full Moon"],["wyrm","Wyrm"],["chrome_optic","Chrome Optic"],["hollow_gaze","Hollow Gaze"]]},{"name":"Cute Faces","kind":"face","styles":[["honey_bear","Honey Bear"],["marmalade","Marmalade"],["kit_fox","Kit Fox"],["happy_shiba","Happy Shiba"],["bunny","Bunny"],["wise_owl","Wise Owl"],["axolotl","Axolotl"],["frog_prince","Frog Prince"],["grumpy_cat","Grumpy Cat"],["sunny","Sunny"],["frosty_pal","Frosty Pal"]]},{"name":"Spooky Faces","kind":"face","styles":[["night_wraith","Night Wraith"],["phantom_scream","Phantom Scream"],["bonehead","Bonehead"],["pumpkin_head","Pumpkin Head"],["patchwork","Patchwork"],["oni_mask","Oni Mask"],["count_nocturne","Count Nocturne"]]},{"name":"Robot & Space Faces","kind":"face","styles":[["tin_pal","Tin Pal"],["brass_bot","Brass Bot"],["neon_visor","Neon Visor"],["retro_crt","Retro CRT"],["spaceling","Spaceling"]]},{"name":"Original / Classic","kind":"eyes","styles":[["defaultEye","Default"],["animeEye","Anime"],["catEye","Cat"],["doeEye","Doe"],["doomEye","Doom"],["doomSpiral","Doom Spiral"],["dragonEye","Dragon"],["goatEye","Goat"],["snakeEye","Snake"],["robotEye","Robot"],["scannerEye","Scanner"],["flamingEye","Flaming"],["skullEye","Skull"],["terminatorEye","Terminator"],["minionEye","Minion"],["cyberEye","Cyber"],["pumpkinEye","Pumpkin"],["spiralEye","Spiral"],["heartEye","Heart"],["noScleraEye","No Sclera"],["flatEye","Flat"],["glossyEye","Glossy"],["frogEye","Frog"],["owlEye","Owl"],["hypnoEye","Hypno"],["pulseEye","Pulse"],["angryEye","Angry"],["annoyedEye","Annoyed"],["happyEye","Happy"],["loveEye","Love"],["sadEye","Sad"],["sleepyEye","Sleepy"],["winkEye","Wink"],["aweEye","Awe"],["dazedEye","Dazed"],["furiousEye","Furious"],["gleeEye","Glee"],["scaredEye","Scared"],["squintEye","Squint"],["starstruckEye","Starstruck"],["surprisedEye","Surprised"],["suspiciousEye","Suspicious"],["worriedEye","Worried"],["homerEye","Homer"],["kennyEye","Kenny"],["vaderEye","Vader"],["shrekEye","Shrek"],["wallEEye","Wall-E"],["grinchEye","Grinch"],["lanternEye","Lantern"],["fishEye","Fish"],["fuzzEye","Fuzz"],["naugaEye","Nauga"],["newtEye","Newt"],["reflectEye","Reflect"],["spikeEye","Spike"],["toonEye","Toon"],["bigBlue","Big Blue"],["m4Hazel","M4 Hazel"],["rainbowEye","Rainbow"]]}];
+const EMOTIONS = [["joy","Joy > <"],["love","In love"],["starstruck","Starstruck"],["knockout","Knockout"],["dizzy","Dizzy"],["cheerful","Cheerful"],["wink","Wink"],["sad","Sad"],["crying","Crying"],["angry","Angry"],["scared","Scared"],["excited","Excited"],["tired","Tired"],["suspicious","Suspicious"],["curious","Curious"],["shy","Shy"]];
 const COLORS = ["preset","brown","blue","green","hazel","red","yellow","purple","cyan","white","black","orange"];
 const MOTIONS = ["wander","static","blink_only","look_left","look_right","look_up","look_down","crazy","slow_drift","orbit","pulse","manual"];
 // END GENERATED
 
-// Optional live thumbnails: the builder's renderer, loaded from GitHub Pages
-// when the phone has internet access. Without it the page still works.
-const PAGES = 'https://91jj.github.io/esphome-eyes-engine/generator/';
+const BUILDER = 'https://91jj.github.io/esphome-eyes-engine/generator/';
+const BASE = location.pathname.replace(/\/+$/, '') || '/eyes';
 const $ = (id) => document.getElementById(id);
-const status = (t, ok) => { $('status').textContent = t; $('status').style.color = ok === false ? '#f88' : '#8f8'; };
-const state = { style: '', layout: 'eyes', emotion: 'auto' };
+const now = { style: '', layout: 'eyes', emotion: 'auto', kind: 'eyes' };
+const ENTITY = { style: 'Eye Style', layout: 'Eye Layout', color: 'Eye Color', motion: 'Eye Motion', emotion: 'Eye Emotion', count: 'Eye Count' };
+let direct = true;   // firmware has BASE/set; older builds fall back to entity URLs
 
-async function post(domain, objectId, name, query) {
-  const urls = ['/' + domain + '/' + objectId + '/set?' + query, '/' + domain + '/' + encodeURIComponent(name) + '/set?' + query];
-  for (const url of urls) {
+function say(text, mood) { const s = $('status'); s.textContent = text; s.className = mood || ''; }
+
+/** Sends one change. Uses BASE/set (one request, applied on the main loop), else the select entities by name. */
+async function send(params) {
+  if (direct) {
     try {
-      const r = await fetch(url, { method: 'POST' });
-      if (r.ok) return true;
-      if (r.status !== 404) { status('HTTP ' + r.status, false); return false; }
-    } catch (e) { status('Network error', false); return false; }
+      const r = await fetch(BASE + '/set?' + new URLSearchParams(params), { method: 'POST' });
+      if (r.ok) { say('Sent', 'ok'); return true; }
+      if (r.status === 404) direct = false;
+    } catch (e) { say('Device not reachable', 'bad'); return false; }
   }
-  status('Entity ' + objectId + ' not found', false);
-  return false;
-}
-const ENTITY = { eye_style: 'Eye Style', eye_color: 'Eye Color', eye_motion: 'Eye Motion', eye_count: 'Eye Count',
-  eye_emotion: 'Eye Emotion', eye_layout: 'Eye Layout', eye_gaze_x: 'Eye Gaze X', eye_gaze_y: 'Eye Gaze Y' };
-async function setSelect(id, value) {
-  if (await post('select', id, ENTITY[id], 'option=' + encodeURIComponent(value))) status('Set ' + ENTITY[id] + ': ' + value);
-}
-async function readSelect(id) {
-  for (const path of ['/select/' + id, '/select/' + encodeURIComponent(ENTITY[id])]) {
-    try { const r = await fetch(path); if (r.ok) { const d = await r.json(); return d.value || d.state || d.option; } } catch (e) { /* try next */ }
+  let ok = true;
+  for (const key of ['style', 'layout', 'color', 'motion', 'emotion', 'count']) {
+    if (params[key] === undefined) continue;
+    try {
+      const r = await fetch('/select/' + encodeURIComponent(ENTITY[key]) + '/set?option=' + encodeURIComponent(params[key]), { method: 'POST' });
+      ok = ok && r.ok;
+    } catch (e) { ok = false; }
   }
-  return null;
+  if (params.x !== undefined) {
+    for (const [axis, v] of [['X', params.x], ['Y', params.y]]) {
+      try { await fetch('/number/' + encodeURIComponent('Eye Gaze ' + axis) + '/set?value=' + Math.round(v * 100), { method: 'POST' }); } catch (e) { ok = false; }
+    }
+  }
+  say(ok ? 'Sent' : 'Could not send – is web_server on?', ok ? 'ok' : 'bad');
+  return ok;
+}
+async function readState() {
+  try {
+    const r = await fetch(BASE + '/state');
+    if (r.ok) return await r.json();
+  } catch (e) { /* fall through */ }
+  const out = {};
+  for (const key of Object.keys(ENTITY)) {
+    try {
+      const r = await fetch('/select/' + encodeURIComponent(ENTITY[key]));
+      if (r.ok) { const d = await r.json(); out[key] = d.value || d.state; }
+    } catch (e) { /* ignore */ }
+  }
+  return Object.keys(out).length ? out : null;
 }
 
-// ---- controls
-function fillSelect(el, items, onChange) {
-  items.forEach((v) => { const o = document.createElement('option'); o.value = o.textContent = v; el.appendChild(o); });
-  el.onchange = () => onChange(el.value);
+// ------------------------------------------------------------- picker
+const tiles = {};
+const groupsOf = (kind) => STYLE_GROUPS.filter((g) => g.kind === kind).sort((a, b) => (b.name === 'Original / Classic') - (a.name === 'Original / Classic'));
+function kindOf(id) { for (const g of STYLE_GROUPS) if (g.styles.some((s) => s[0] === id)) return g.kind; return 'eyes'; }
+function setKind(kind) {
+  now.kind = kind;
+  document.querySelectorAll('[data-pick]').forEach((b) => b.setAttribute('aria-selected', b.dataset.pick === kind ? 'true' : 'false'));
+  $('countWrap').hidden = kind === 'face';
+  $('kindHint').textContent = kind === 'face' ? 'A whole face on one screen. Tap to show it.' : 'Eyes on one or two screens. Tap to show it.';
+  const pick = $('groupPick');
+  pick.innerHTML = '';
+  const list = groupsOf(kind);
+  const all = document.createElement('option'); all.value = '*';
+  all.textContent = (kind === 'face' ? 'All faces' : 'All eyes') + ' (' + list.reduce((n, g) => n + g.styles.length, 0) + ')';
+  pick.appendChild(all);
+  list.forEach((g, i) => { const o = document.createElement('option'); o.value = String(STYLE_GROUPS.indexOf(g)); o.textContent = g.name + ' (' + g.styles.length + ')'; pick.appendChild(o); });
+  const mine = list.find((g) => g.styles.some((s) => s[0] === now.style));
+  pick.value = mine ? String(STYLE_GROUPS.indexOf(mine)) : String(STYLE_GROUPS.indexOf(list[0]));
+  showTiles();
 }
-fillSelect($('colorSel'), COLORS, (v) => setSelect('eye_color', v));
-fillSelect($('motionSel'), MOTIONS, (v) => setSelect('eye_motion', v));
-$('countSel').onchange = () => setSelect('eye_count', $('countSel').value);
-function markLayout() { $('layoutSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === state.layout)); }
-$('layoutSeg').querySelectorAll('button').forEach((b) => { b.onclick = () => { state.layout = b.dataset.v; markLayout(); setSelect('eye_layout', b.dataset.v); }; });
-
-const emoButtons = [];
-[['off', 'Off'], ['auto', 'Auto']].concat(EMOTIONS).forEach(([id, name]) => {
+function tile(id, name) {
+  if (tiles[id]) return tiles[id];
   const b = document.createElement('button');
-  b.className = 'chip'; b.textContent = name; b.dataset.v = id;
-  b.onclick = () => { state.emotion = id; markEmotion(); setSelect('eye_emotion', id); };
-  $('emoChips').appendChild(b); emoButtons.push(b);
-});
-function markEmotion() { emoButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === state.emotion)); }
-
-// ---- drag-to-gaze pad (posts to the Eye Gaze X / Y numbers, which switch motion to manual)
-const pad = $('pad'), knob = $('knob');
-let dragging = false, lastSend = 0, pending = null;
-function sendGaze(x, y) {
-  pending = [Math.round(x * 100), Math.round(y * 100)];
-  const now = Date.now();
-  if (now - lastSend < 120) return;
-  lastSend = now;
-  const [gx, gy] = pending; pending = null;
-  post('number', 'eye_gaze_x', ENTITY.eye_gaze_x, 'value=' + gx);
-  post('number', 'eye_gaze_y', ENTITY.eye_gaze_y, 'value=' + gy);
-  $('motionSel').value = 'manual';
+  b.type = 'button'; b.className = 'tile'; b.title = name;
+  const ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2);
+  const lab = document.createElement('span'); lab.textContent = name;
+  b.append(ph, lab);
+  b.addEventListener('click', () => choose(id));
+  tiles[id] = { node: b, ph, drawn: false, words: (name + ' ' + id.replace(/_/g, ' ')).toLowerCase() };
+  return tiles[id];
 }
-function padMove(e) {
-  const r = pad.getBoundingClientRect();
-  let x = ((e.clientX - r.left) / r.width) * 2 - 1, y = ((e.clientY - r.top) / r.height) * 2 - 1;
-  const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
-  knob.style.left = (76 + x * 76) + 'px'; knob.style.top = (76 + y * 76) + 'px';
-  sendGaze(x, y);
-}
-pad.addEventListener('pointerdown', (e) => { dragging = true; pad.setPointerCapture(e.pointerId); padMove(e); });
-pad.addEventListener('pointermove', (e) => { if (dragging) padMove(e); });
-pad.addEventListener('pointerup', () => { dragging = false; if (pending) { lastSend = 0; sendGaze(pending[0] / 100, pending[1] / 100); } });
-$('centreBtn').onclick = () => { knob.style.left = knob.style.top = '76px'; lastSend = 0; sendGaze(0, 0); };
-$('wanderBtn').onclick = () => { knob.style.left = knob.style.top = '76px'; $('motionSel').value = 'wander'; setSelect('eye_motion', 'wander'); };
-
-// ---- style gallery
-const cards = {};
-function buildGallery() {
-  const box = $('gallery');
-  STYLE_GROUPS.forEach((g) => {
-    const h = document.createElement('h2'); h.textContent = g.name + ' (' + g.styles.length + ')'; box.appendChild(h);
-    const grid = document.createElement('div'); grid.className = 'grid'; box.appendChild(grid);
+function showTiles() {
+  const box = $('tiles'), term = $('findPick').value.trim().toLowerCase(), sel = $('groupPick').value;
+  box.innerHTML = '';
+  groupsOf(now.kind).forEach((g) => {
+    if (sel !== '*' && String(STYLE_GROUPS.indexOf(g)) !== sel && !term) return;
     g.styles.forEach(([id, name]) => {
-      const card = document.createElement('div'); card.className = 'card'; card.dataset.id = id;
-      const c = document.createElement('canvas'); c.className = 'thumb'; c.width = c.height = 240;
-      const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = name;
-      card.append(c, lab); card.onclick = () => selectStyle(id); grid.appendChild(card);
-      cards[id] = { card, canvas: c };
+      const t = tile(id, name);
+      if (term && t.words.indexOf(term) < 0) return;
+      t.node.classList.toggle('on', id === now.style);
+      box.appendChild(t.node);
     });
   });
+  drawThumbs();
 }
-function markStyle() { Object.values(cards).forEach((k) => k.card.classList.toggle('active', k.card.dataset.id === state.style)); }
-function selectStyle(id) { state.style = id; markStyle(); setSelect('eye_style', id); }
+function choose(id) {
+  now.style = id;
+  now.layout = kindOf(id) === 'face' ? 'face' : 'eyes';
+  Object.keys(tiles).forEach((k) => tiles[k].node.classList.toggle('on', k === id));
+  send({ style: id, layout: now.layout });
+}
 
-function loadScript(src) {
-  return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
-}
-async function liveThumbnails() {
+// thumbnails come from the builder scripts when the phone is online; otherwise initials stay
+let painter = null;
+function loadScript(src) { return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }); }
+async function getPainter() {
+  if (painter !== null) return painter;
   try {
-    await loadScript(PAGES + 'eyes-presets.js');
-    await loadScript(PAGES + 'eyes-renderer.js');
-  } catch (e) { return; }
-  const P = window.EyesPresets, R = window.EyesRenderer;
-  if (!P || !R) return;
-  for (const id in cards) {
-    const d = P.design(id);
-    R.paint(cards[id].canvas, d, R.makePalette(d), R.stillFrame(d, 0), 1, { single: true });
+    await loadScript(BUILDER + 'eyes-presets.js');
+    await loadScript(BUILDER + 'eyes-renderer.js');
+    painter = { P: window.EyesPresets, R: window.EyesRenderer };
+  } catch (e) { painter = false; }
+  return painter;
+}
+async function drawThumbs() {
+  const p = await getPainter();
+  if (!p) return;
+  for (const id in tiles) {
+    const t = tiles[id];
+    if (t.drawn || !t.node.isConnected || !p.P.PRESET_BY_ID[id]) continue;
+    const d = p.P.design(id);
+    if (kindOf(id) === 'face') d.layout = 1;
+    const c = document.createElement('canvas'); c.width = c.height = 240;
+    try { p.R.paint(c, d, p.R.buildPalette(d), p.R.restFrame(d, 0), 1, { single: true }); } catch (e) { painter = false; return; }
+    t.ph.replaceWith(c); t.drawn = true;
     await new Promise((r) => setTimeout(r, 0));
   }
 }
 
-async function init() {
-  buildGallery();
-  const [style, color, motion, count, emotion, layout] = await Promise.all(
-    ['eye_style', 'eye_color', 'eye_motion', 'eye_count', 'eye_emotion', 'eye_layout'].map(readSelect));
-  if (style === null && color === null) { status('Cannot reach device (is web_server enabled?)', false); }
-  else status('Connected');
-  if (style) state.style = style;
-  if (color) $('colorSel').value = color;
-  if (motion) $('motionSel').value = motion;
-  if (count) $('countSel').value = count;
-  if (emotion) state.emotion = emotion;
-  if (layout) state.layout = layout;
-  markStyle(); markLayout(); markEmotion();
-  liveThumbnails();
+// ------------------------------------------------------------- gaze pad (throttled)
+const pad = $('steerPad'), dot = pad.querySelector('i');
+let queued = null, lastSent = 0, timer = 0;
+function gazeOut() {
+  timer = 0;
+  if (!queued) return;
+  const [x, y] = queued; queued = null; lastSent = Date.now();
+  send({ x: x.toFixed(2), y: y.toFixed(2) });
 }
-init();
+function steer(ev) {
+  const r = pad.getBoundingClientRect();
+  let x = ((ev.clientX - r.left) / r.width) * 2 - 1, y = ((ev.clientY - r.top) / r.height) * 2 - 1;
+  const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+  dot.style.left = (50 + x * 42) + '%'; dot.style.top = (50 + y * 42) + '%';
+  queued = [x, y];
+  if (!timer) timer = setTimeout(gazeOut, Math.max(0, 150 - (Date.now() - lastSent)));
+}
+pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); steer(e); });
+pad.addEventListener('pointermove', (e) => { if (e.buttons) steer(e); });
+
+// ------------------------------------------------------------- start
+function fill(sel, items) { items.forEach((v) => { const o = document.createElement('option'); o.value = v; o.textContent = v.replace(/_/g, ' '); sel.appendChild(o); }); }
+function markMood() { document.querySelectorAll('#moods button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === now.emotion ? 'true' : 'false')); }
+async function start() {
+  fill($('tintPick'), COLORS); fill($('movePick'), MOTIONS);
+  $('tintPick').addEventListener('change', (e) => send({ color: e.target.value }));
+  $('movePick').addEventListener('change', (e) => send({ motion: e.target.value }));
+  $('countPick').addEventListener('change', (e) => send({ count: e.target.value }));
+  [['auto', 'Auto'], ['off', 'Off']].concat(EMOTIONS).forEach(([v, label]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.v = v; b.textContent = label;
+    b.addEventListener('click', () => { now.emotion = v; markMood(); send({ emotion: v }); });
+    $('moods').appendChild(b);
+  });
+  document.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => setKind(b.dataset.pick)));
+  $('groupPick').addEventListener('change', showTiles);
+  $('findPick').addEventListener('input', showTiles);
+  $('blinkBtn').addEventListener('click', () => send({ blink: 1 }));
+  $('centreBtn').addEventListener('click', () => { dot.style.left = dot.style.top = '50%'; send({ x: 0, y: 0 }); });
+  $('wanderBtn').addEventListener('click', () => { $('movePick').value = 'wander'; send({ motion: 'wander' }); });
+  const st = await readState();
+  if (st) {
+    say('Connected', 'ok');
+    if (st.style) now.style = st.style;
+    if (st.emotion) now.emotion = st.emotion;
+    if (st.color) $('tintPick').value = st.color;
+    if (st.motion) $('movePick').value = st.motion;
+    if (st.count) $('countPick').value = st.count;
+    now.layout = st.layout === 'face' ? 'face' : 'eyes';
+  } else {
+    say('Cannot reach the device yet – is web_server enabled?', 'bad');
+  }
+  markMood();
+  setKind(now.layout === 'face' ? 'face' : 'eyes');
+}
+start();
 </script>
 </body>
 </html>

@@ -1,4 +1,3 @@
-# Eye preview images
+# Images
 
-These are illustrative previews for the README.
-They show the intended look; the actual on-device drawing is procedural C++ and may differ slightly in detail.
+Style contact sheets used in the main README. They are rendered with the same renderer as the builder preview, so they show exactly what the displays draw.

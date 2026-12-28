@@ -1,7 +1,7 @@
-# ESPHome Eyes Engine – Quick Start
-# Works on ESPHome 2026.1.0 through 2026.4.2+.
-#
-# Default hardware: AZ-Delivery ESP32 DevKit V4 + 240×240 GC9A01A
+# Quick start: one GC9A01 round display showing one eye.
+# Edit it in the builder: https://91jj.github.io/esphome-eyes-engine/generator/
+# 1 display · one eye · AZ-Delivery ESP32 DevKit V4 · style: Default
+# Wiring: SCL→GPIO18, SDA→GPIO23, DC→GPIO16, RST→GPIO17, CS→GPIO5, VCC→3V3, GND→GND
 
 substitutions:
   device_name: eyes
@@ -16,6 +16,14 @@ esp32:
   framework:
     type: arduino
 
+logger:
+  level: INFO
+
+api:
+
+ota:
+  - platform: esphome
+
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
@@ -23,20 +31,17 @@ wifi:
     ssid: ${device_name}
     password: !secret fallback_password
 
-api:
-ota:
-  platform: esphome
-
-logger:
-  level: INFO
-
 web_server:
   port: 80
   version: 3
 
 external_components:
   - source: github://91JJ/esphome-eyes-engine@main
-    components: [eyes_engine]
+    components: [eyes_engine, eyes_web]
+
+# Control page at http://<device-ip>/eyes
+eyes_web:
+  path: /eyes
 
 spi:
   - id: eye_spi
@@ -66,10 +71,7 @@ eyes_engine:
   id: eyes
   display_id: eye_display
   style: defaultEye
-  color: brown
+  color: preset
   motion: wander
-  eye_count: 1
+  emotion: "auto"
   update_interval: 25ms
-
-# Selects are created automatically by the component
-# (eye_style, eye_color, eye_motion, eye_count)

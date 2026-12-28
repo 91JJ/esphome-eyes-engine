@@ -14,6 +14,7 @@ CONF_DISPLAY_ID = "display_id"
 CONF_STYLE = "style"
 CONF_COLOR = "color"
 CONF_MOTION = "motion"
+CONF_EMOTION = "emotion"
 CONF_EYE_COUNT = "eye_count"
 CONF_UPDATE_INTERVAL = "update_interval"
 
@@ -37,7 +38,13 @@ COLOR_OPTIONS = [
 ]
 MOTION_OPTIONS = [
     "wander", "static", "blink_only", "look_left", "look_right",
-    "look_up", "look_down", "crazy", "slow_drift", "orbit", "pulse",
+    "look_up", "look_down", "crazy", "slow_drift", "orbit", "pulse", "manual",
+]
+EMOTION_OPTIONS = [
+    "off", "auto",
+    "joy", "love", "starstruck", "ko", "dizzy", "cheerful",
+    "wink", "sad", "crying", "angry", "scared", "excited",
+    "tired", "suspicious", "curious", "shy",
 ]
 COUNT_OPTIONS = ["1", "2"]
 
@@ -47,6 +54,7 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_STYLE, default="defaultEye"): cv.string,
     cv.Optional(CONF_COLOR, default="brown"): cv.string,
     cv.Optional(CONF_MOTION, default="wander"): cv.string,
+    cv.Optional(CONF_EMOTION, default="off"): cv.string,
     cv.Optional(CONF_EYE_COUNT, default=1): cv.int_range(min=1, max=2),
     cv.Optional(CONF_UPDATE_INTERVAL, default="25ms"): cv.positive_time_period_milliseconds,
 }).extend(cv.COMPONENT_SCHEMA)
@@ -77,11 +85,13 @@ async def to_code(config):
     cg.add(var.set_style_by_name(config[CONF_STYLE]))
     cg.add(var.set_color_by_name(config[CONF_COLOR]))
     cg.add(var.set_motion_by_name(config[CONF_MOTION]))
+    cg.add(var.set_emotion_by_name(config[CONF_EMOTION]))
     cg.add(var.set_eye_count(config[CONF_EYE_COUNT]))
     cg.add(var.set_update_interval(config[CONF_UPDATE_INTERVAL]))
 
     # Auto-create selects with stable entity ids so /eyes page and web portal match
     await _make_select(var, "Eye Style", "eye_style", STYLE_OPTIONS, "style")
     await _make_select(var, "Eye Color", "eye_color", COLOR_OPTIONS, "color")
+    await _make_select(var, "Eye Emotion", "eye_emotion", EMOTION_OPTIONS, "emotion")
     await _make_select(var, "Eye Motion", "eye_motion", MOTION_OPTIONS, "motion")
     await _make_select(var, "Eye Count", "eye_count", COUNT_OPTIONS, "count")

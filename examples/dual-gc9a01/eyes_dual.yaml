@@ -1,0 +1,72 @@
+esphome:
+  name: eyes-dual
+  friendly_name: Eyes Dual
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+web_server:
+  port: 80
+  version: 3
+
+logger:
+api:
+ota:
+
+spi:
+  - id: eye_spi
+    clk_pin: GPIO18
+    mosi_pin: GPIO23
+
+display:
+  - platform: mipi_spi
+    id: eye_left
+    model: GC9A01A
+    spi_id: eye_spi
+    cs_pin: GPIO5
+    dc_pin: GPIO16
+    reset_pin: GPIO17
+    invert_colors: true
+    color_order: bgr
+    data_rate: 20MHz
+    spi_mode: MODE3
+    dimensions:
+      width: 240
+      height: 240
+
+  - platform: mipi_spi
+    id: eye_right
+    model: GC9A01A
+    spi_id: eye_spi
+    cs_pin: GPIO15
+    dc_pin: GPIO16
+    reset_pin: GPIO17
+    invert_colors: true
+    color_order: bgr
+    data_rate: 20MHz
+    spi_mode: MODE3
+    dimensions:
+      width: 240
+      height: 240
+
+external_components:
+  - source: github://91JJ/esphome-eyes-engine@main
+    components: [eyes_engine]
+
+eyes_engine:
+  id: eyes
+  display_id: eye_left
+  display_id_right: eye_right
+  style: defaultEye
+  color: brown
+  emotion: off
+  motion: wander
+  eye_count: 1
+  layout: eyes
+  update_interval: 25ms

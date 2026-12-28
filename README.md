@@ -2,24 +2,29 @@
 
 Smooth animated eyes for ESPHome, written in C++ so they stay fluid even with many styles.
 
-The component draws everything. Your YAML only sets the hardware and a starting look. After flashing you can change style, colour, motion and eye count from the web portal or Home Assistant.
+The component draws everything. Your YAML only sets the hardware and a starting look. After flashing you can change style, colour, emotion, motion and eye count from the web portal or Home Assistant.
 
 ## What you get
 
 - 60 eye styles (default, anime, cat, robot, flaming, Homer, Kenny, Vader, Shrek, Wall-E and more)
+- Emotion system (Off / Auto + 16 emotions) with fade blend, symbol overlays (`><`, heart, star, X, spiral) and animated tears
 - Smooth gaze, randomised blinks, height scaling and wink
-- Single or dual eyes on one display
-- Four selects (eye_style, eye_color, eye_motion, eye_count) that appear automatically in the ESPHome web portal
+- MANUAL motion mode for external gaze control
+- Single or dual eyes on one display (optional second display pointer supported)
+- Five selects (eye_style, eye_color, eye_emotion, eye_motion, eye_count) that appear automatically in the ESPHome web portal
 - Optional `/eyes` page for a simple visual selector
 
-## Latest changes (v2026.12.21)
+## Latest changes (v2026.12.28)
 
-- **Smooth blinks**: state machine with timed close/hold/open phases and float lerp. No more abrupt lid jumps.
-- **No double-draw**: animation runs in `loop()`; drawing happens only from the display lambda. Cleaner timing on GC9A01.
-- **More distinct styles**: annoyed, awe, dazed, furious, glee, scared, squint, starstruck, surprised, suspicious, worried, grinch, lantern, fish, fuzz, nauga, newt, reflect, spike, toon, bigBlue, m4Hazel and others now have unique size, height, slit, glow, highlight or outline treatment.
-- Stronger gaze easing.
+- **Emotion system**: new `emotion` select with simple fade-in blend.
+- **Symbol overlays**: `><` (joy), heart, star, X, spiral drawn over the iris when the matching emotion is active.
+- **Tear drops**: animated tears for the Crying emotion.
+- **MANUAL motion mode**: external control of gaze via `set_manual_gaze()`.
+- Existing 60 styles, smooth blink state machine, and gaze easing are fully preserved.
+- `/eyes` web page updated with Emotion dropdown.
+- Component now auto-creates the `eye_emotion` select.
 
-Previous release: [v2026.12.20](https://github.com/91JJ/esphome-eyes-engine/releases/tag/v2026.12.20)
+Previous release: [v2026.12.21](https://github.com/91JJ/esphome-eyes-engine/releases/tag/v2026.12.21)
 
 ## Visual examples
 
@@ -43,7 +48,7 @@ More styles (anime, flaming, skull, terminator, minion, pumpkin, heart, etc.) ar
 
 ```yaml
 external_components:
-  - source: github://91JJ/esphome-eyes-engine@main
+  - source: github://91JJ/esphome-eyes-engine@v2026.12.28
     components: [eyes_engine]
 
 web_server:
@@ -76,6 +81,7 @@ eyes_engine:
   display_id: eye_display
   style: defaultEye          # starting style only
   color: brown
+  emotion: off
   motion: wander
   eye_count: 1
   update_interval: 25ms
@@ -91,7 +97,7 @@ Choose one:
 | Option | What you get | YAML |
 |--------|--------------|------|
 | **Full** | Custom `/eyes` visual page (project’s own `eyes_web` component) | See below |
-| **Lightweight** (default) | Normal ESPHome web portal with the Style / Color / Motion / Count selects | `web_server:` only |
+| **Lightweight** (default) | Normal ESPHome web portal with the Style / Color / Emotion / Motion / Count selects | `web_server:` only |
 | **None** | No web UI at all | Omit `web_server` |
 
 The component always creates the selects, so even with **None** you can still control the eyes from Home Assistant.
@@ -102,7 +108,7 @@ Add `eyes_web` to the components list and the block:
 
 ```yaml
 external_components:
-  - source: github://91JJ/esphome-eyes-engine@main
+  - source: github://91JJ/esphome-eyes-engine@v2026.12.28
     components: [eyes_engine, eyes_web]
 
 eyes_web:
